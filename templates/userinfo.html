@@ -913,6 +913,11 @@
         document.getElementById('importLoading').style.display = 'block';
         document.getElementById('btnUpload').disabled = true;
 
+        // Clear previous results
+        document.getElementById('importResult').style.display = 'none';
+        document.getElementById('importSummary').innerHTML = '';
+        document.getElementById('importDetailsList').innerHTML = '';
+
         fetch('/userinfo/import', { method: 'POST', body: formData })
             .then(r => r.json())
             .then(data => {
@@ -922,9 +927,14 @@
                 const list = document.getElementById('importDetailsList');
                 list.innerHTML = '';
 
-                if (data.status === 'success') {
-                    summary.innerText = `✅ تمت الإضافة: ${data.added_count}`;
-                    summary.style.color = 'green';
+                if (data.status === 'success' || data.status === 'info') {
+                    let msg = '';
+                    if (data.added_count > 0) msg += `<span style="color:green">✅ تمت الإضافة: ${data.added_count}</span><br>`;
+                    if (data.restored_count > 0) msg += `<span style="color:blue">♻️ تم استعادة: ${data.restored_count}</span><br>`;
+                    if (data.archived_count > 0) msg += `<span style="color:orange">⚠️ تم أرشفة: ${data.archived_count} (غير موجودين في الملف)</span> <a href="{{ url_for('recruitment_archive') }}" target="_blank" style="font-size:0.9rem;">[Go to Archive]</a><br>`;
+                    if (!msg) msg = 'No changes detected.';
+
+                    summary.innerHTML = msg;
                 } else {
                     summary.innerText = `❌ ${data.message}`;
                     summary.style.color = 'red';
@@ -938,7 +948,10 @@
                     });
                 }
             })
-            .catch(e => alert(e))
+            .catch(e => {
+                alert("Error: " + e);
+                console.error(e);
+            })
             .finally(() => document.getElementById('btnUpload').disabled = false);
     }
 </script>

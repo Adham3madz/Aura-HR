@@ -1,0 +1,50 @@
+--- DEPARTMENTS TABLE ---
+ID: 1, Name: دار الضيافة لضباط الشرطة
+ID: 2, Name: اغذية و مشروبات
+ID: 3, Name: سرفيس
+ID: 4, Name: مطبخ
+ID: 5, Name: حلواني
+ID: 6, Name: ستيورد
+ID: 7, Name: بارات
+ID: 8, Name: اداري
+ID: 9, Name: الاسكان
+ID: 10, Name: الاستقبال
+ID: 11, Name: الاشراف الداخلي
+ID: 12, Name: المغسلة
+ID: 13, Name: الموارد البشرية
+ID: 14, Name: الشؤون المالية
+ID: 15, Name: مخازن
+ID: 16, Name: الكاشير
+ID: 17, Name: التكاليف
+ID: 18, Name: الحسابات
+ID: 19, Name: الصيانة
+ID: 20, Name: النشاط الرياضي
+ID: 21, Name: الامن
+ID: 22, Name: تكنولوجيا المعلومات
+ID: 23, Name: متابعة
+ID: 26, Name: جزار
+ID: 27, Name: الجودة
+
+--- DISTINCT DEFAULTDEPTID FROM USERINFO ---
+Active User Dept ID: 1
+Active User Dept ID: 3
+Active User Dept ID: 4
+Active User Dept ID: 5
+Active User Dept ID: 6
+Active User Dept ID: 7
+Active User Dept ID: 8
+Active User Dept ID: 10
+Active User Dept ID: 11
+Active User Dept ID: 12
+Active User Dept ID: 13
+Active User Dept ID: 15
+Active User Dept ID: 16
+Active User Dept ID: 17
+Active User Dept ID: 18
+Active User Dept ID: 19
+Active User Dept ID: 20
+Active User Dept ID: 21
+Active User Dept ID: 22
+Active User Dept ID: 23
+Active User Dept ID: 26
+Active User Dept ID: 27

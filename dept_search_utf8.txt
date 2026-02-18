@@ -1,0 +1,33 @@
+--- Searching for خباز ---
+   DEFAULTDEPTID  ...   DName
+0              5  ...  حلواني
+1              5  ...  حلواني
+2              5  ...  حلواني
+3              5  ...  حلواني
+4              5  ...  حلواني
+5              5  ...  حلواني
+6              5  ...  حلواني
+
+[7 rows x 3 columns]
+--- Searching for حجز ---
+   DEFAULTDEPTID  ...      DName
+0             10  ...  الاستقبال
+1             10  ...  الاستقبال
+
+[2 rows x 3 columns]
+--- Searching for بليمان ---
+Empty DataFrame
+Columns: [DEFAULTDEPTID, Title, DName]
+Index: []
+--- Searching for bellman ---
+Empty DataFrame
+Columns: [DEFAULTDEPTID, Title, DName]
+Index: []
+--- Searching for Baker ---
+Empty DataFrame
+Columns: [DEFAULTDEPTID, Title, DName]
+Index: []
+--- Searching for Reservation ---
+Empty DataFrame
+Columns: [DEFAULTDEPTID, Title, DName]
+Index: []

@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% block title %}نشر وظيفة جديدة{% endblock %}
+{% block title %}{{ 'تعديل الوظيفة' if job else 'نشر وظيفة جديدة' }}{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -7,19 +7,23 @@
         <div class="col-md-8">
             <div class="card shadow-lg border-0">
                 <div class="card-header bg-primary text-white p-4">
-                    <h4 class="mb-0 fw-bold">📝 إنشاء طلب توظيف جديد</h4>
+                    <h4 class="mb-0 fw-bold">📝 {{ 'تعديل بيانات الوظيفة' if job else 'إنشاء طلب توظيف جديد' }}</h4>
                 </div>
                 <div class="card-body p-5">
                     <form method="POST">
-                        
+
                         <div class="mb-4">
                             <label class="form-label fw-bold">المسمى الوظيفي</label>
-                            <input type="text" name="title" class="form-control form-control-lg" placeholder="مثال: محاسب أول (Senior Accountant)" required>
+                            <input type="text" name="title" class="form-control form-control-lg"
+                                placeholder="مثال: محاسب أول (Senior Accountant)"
+                                value="{{ job.JobTitle if job else '' }}" required>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-bold">مدير التوظيف</label>
-                            <input type="text" name="manager" class="form-control" placeholder="من هو المدير المسؤول عن التعيين؟" required>
+                            <input type="text" name="manager" class="form-control"
+                                placeholder="من هو المدير المسؤول عن التعيين؟"
+                                value="{{ job.HiringManager if job else '' }}" required>
                         </div>
 
                         <div class="mb-4">
@@ -27,18 +31,21 @@
                             <select name="dept_id" class="form-select">
                                 <option value="">-- عام / بدون قسم --</option>
                                 {% for d in depts %}
-                                <option value="{{ d.DEPTID }}">{{ d.DEPTNAME }}</option>
+                                <option value="{{ d.DEPTID }}" {{ 'selected' if job and job.DepartmentID==d.DEPTID
+                                    else '' }}>{{ d.DEPTNAME }}</option>
                                 {% endfor %}
                             </select>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-bold">الوصف الوظيفي</label>
-                            <textarea name="description" class="form-control" rows="5" placeholder="اكتب هنا المسؤوليات والمتطلبات الرئيسية للوظيفة..."></textarea>
+                            <textarea name="description" class="form-control" rows="5"
+                                placeholder="اكتب هنا المسؤوليات والمتطلبات الرئيسية للوظيفة...">{{ job.Description if job else '' }}</textarea>
                         </div>
 
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-lg">🚀 نشر الوظيفة</button>
+                            <button type="submit" class="btn btn-primary btn-lg">🚀 {{ 'حفظ التغييرات' if job else 'نشر
+                                الوظيفة' }}</button>
                             <a href="{{ url_for('recruitment_jobs') }}" class="btn btn-light">إلغاء</a>
                         </div>
 
@@ -46,6 +53,6 @@
                 </div>
             </div>
         </div>
-    </div>  
+    </div>
 </div>
 {% endblock %}

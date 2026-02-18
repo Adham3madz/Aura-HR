@@ -3,241 +3,285 @@
 
 {% block content %}
 <style>
-/* === Base Settings (Offline & RTL) === */
-body {
-    direction: rtl;
-    /* The gradient background is essential for the glass effect to be visible */
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    min-height: 100vh;
-    font-family: "Cairo", sans-serif; /* Assumes Cairo is loaded locally in layout.html */
-    color: #1e293b;
-    margin: 0;
-    padding: 20px 0;
-}
+    /* === Premium Glassmorphic Theme === */
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.7);
+        --glass-border: rgba(255, 255, 255, 0.4);
+        --primary-accent: #0f172a;
+        --secondary-accent: #3b82f6;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+        --card-radius: 20px;
+    }
 
-/* === Page Header === */
-.page-header {
-    text-align: center;
-    margin-bottom: 30px;
-    color: #fff;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
+    body {
+        background: #f8fafc;
+        color: var(--text-main);
+    }
 
-.page-header h2 {
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 32px;
-    margin: 0 0 5px 0;
-}
+    .dashboard-container {
+        padding: 2rem;
+        min-height: 100vh;
+        max-width: 1200px;
+        /* Slightly smaller max-width for this list */
+        margin: 0 auto;
+    }
 
-.page-header .subtitle {
-    opacity: 0.9;
-    font-size: 16px;
-    font-weight: 300;
-    margin: 0;
-}
+    /* Glass Panels */
+    .glass-panel {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--card-radius);
+        padding: 2rem;
+        box-shadow: var(--card-shadow);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
 
-/* === The Main Glass Card === */
-.card {
-    /* This creates the frosted glass look */
-    background: rgba(255, 255, 255, 0.75); 
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    
-    /* White border to act as the glass edge */
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    
-    /* Deep shadow to create depth/overlay effect */
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    
-    border-radius: 20px;
-    padding: 30px;
-    max-width: 950px;
-    margin: 0 auto;
-}
+    .page-header {
+        background: var(--glass-bg);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--card-radius);
+        padding: 1.5rem 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--card-shadow);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
 
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
-    margin-bottom: 25px;
-    padding-bottom: 15px;
-}
+    /* Buttons */
+    .btn-premium {
+        background: var(--primary-accent);
+        color: white;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
 
-.card-header h3 {
-    margin: 0;
-    font-size: 22px;
-    color: #1a237e;
-    font-weight: 700;
-}
+    .btn-premium:hover {
+        background: #1e293b;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(15, 23, 42, 0.2);
+        color: white;
+    }
 
-/* === Glass Buttons (Emoji Support) === */
-.btn {
-    padding: 10px 20px;
-    border: none;
-    border-radius: 12px;
-    font-family: "Cairo", sans-serif;
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px; /* Space between Emoji and Text */
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-}
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        border: 1px solid transparent;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        font-size: 1rem;
+        text-decoration: none;
+    }
 
-.btn:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 7px 14px rgba(0,0,0,0.15);
-}
+    .action-btn.edit {
+        color: #d97706;
+    }
 
-/* Gradient Buttons */
-.btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
-.btn-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
-.btn-danger  { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; }
+    .action-btn.delete {
+        color: #dc2626;
+    }
 
-.btn-sm { 
-    padding: 6px 14px; 
-    font-size: 0.9em; 
-    border-radius: 8px;
-}
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+    }
 
-/* === Floating Glass Table === */
-table {
-    width: 100%;
-    border-collapse: separate; 
-    border-spacing: 0 10px; /* Space between rows */
-    margin-top: 10px;
-    text-align: center;
-}
+    /* Table Styling */
+    .table-container {
+        border-radius: var(--card-radius);
+        overflow: hidden;
+    }
 
-th {
-    padding: 15px;
-    color: #475569;
-    font-weight: 800;
-    border: none;
-}
+    .table-glass {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
 
-td {
-    /* Inner glass effect for each row */
-    background: rgba(255, 255, 255, 0.5);
-    padding: 15px;
-    border: none;
-    transition: background 0.2s;
-    vertical-align: middle;
-}
+    .table-glass thead th {
+        background: rgba(248, 250, 252, 0.8);
+        padding: 16px;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid var(--glass-border);
+        text-align: right;
+        /* RTL support */
+    }
 
-/* Round the edges of the rows */
-tr td:first-child { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
-tr td:last-child { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+    .table-glass tbody td {
+        padding: 16px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+        vertical-align: middle;
+        background: rgba(255, 255, 255, 0.4);
+        transition: background 0.2s;
+    }
 
-tr:hover td {
-    background: rgba(255, 255, 255, 0.95);
-    cursor: default;
-}
+    .table-glass tbody tr:hover td {
+        background: rgba(255, 255, 255, 0.9);
+    }
 
-/* === Footer Note === */
-.footer-note {
-    text-align: center;
-    margin-top: 40px;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 13px;
-}
+    .table-glass tbody tr:last-child td {
+        border-bottom: none;
+    }
 
-/* === Alerts === */
-.alert {
-    padding: 15px;
-    margin: 0 auto 20px auto;
-    max-width: 950px;
-    border-radius: 12px;
-    text-align: center;
-    font-weight: bold;
-    backdrop-filter: blur(5px);
-    border: 1px solid rgba(255,255,255,0.3);
-}
-.alert-success { background: rgba(209, 250, 229, 0.9); color: #065f46; }
-.alert-danger  { background: rgba(254, 226, 226, 0.9); color: #991b1b; }
-.alert-warning { background: rgba(254, 243, 199, 0.9); color: #92400e; }
+    /* Alerts */
+    .alert-glass {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid var(--glass-border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+    .alert-success {
+        color: #059669;
+        border-left: 4px solid #059669;
+    }
+
+    .alert-danger {
+        color: #dc2626;
+        border-left: 4px solid #dc2626;
+    }
+
+    .alert-warning {
+        color: #d97706;
+        border-left: 4px solid #d97706;
+    }
+
+    .alert-info {
+        color: #2563eb;
+        border-left: 4px solid #2563eb;
+    }
+
+    .footer-note {
+        text-align: center;
+        margin-top: 3rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        opacity: 0.7;
+    }
+
+    .badge-dept {
+        background: #e0f2fe;
+        color: #0369a1;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
 </style>
 
-<div class="page-header">
-    <h2>🧩 إدارة الأقسام</h2>
-    <p class="subtitle">عرض وإدارة جميع الأقسام داخل النظام</p>
-</div>
-
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    {% for category, message in messages %}
-      <div class="alert alert-{{ category }}">
-        {% if category == 'success' %}✅{% elif category == 'danger' %}⚠️{% endif %} 
-        {{ message }}
-      </div>
-    {% endfor %}
-  {% endif %}
-{% endwith %}
-
-<div class="card">
-    <div class="card-header">
-        <h3>📄 قائمة الأقسام</h3>
-        <a href="{{ url_for('departments_add') }}" class="btn btn-success">
-            ➕ إضافة قسم جديد
-        </a>
+<div class="dashboard-container">
+    <div class="page-header">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: var(--primary-accent);">🧩 إدارة الأقسام</h2>
+            <p class="text-muted mb-0">عرض وإدارة جميع الأقسام والهياكل التنظيمية</p>
+        </div>
+        <div>
+            <a href="{{ url_for('departments_add') }}" class="btn-premium">
+                ➕ إضافة قسم جديد
+            </a>
+        </div>
     </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>اسم القسم</th>
-                <th>القسم التابع</th>
-                <th>الإجراءات</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% if departments %}
-                {% for dept in departments %}
-                <tr>
-                    <td style="font-weight: bold; color: #555;">{{ dept.DEPTID }}</td>
-                    
-                    <td style="color: #1e40af; font-weight: 700; font-size: 1.1em;">
-                        {{ dept.DEPTNAME }}
-                    </td>
-                    
-                    <td>
-                        {% if dept.SUPDEPTID %}
-                            <span style="background: rgba(0,0,0,0.05); padding: 5px 10px; border-radius: 8px;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert-glass alert-{{ category }}">
+        {% if category == 'success' %}✅{% elif category == 'danger' %}⚠️{% elif category == 'warning' %}🚧{% else %}ℹ️{%
+        endif %}
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="glass-panel p-0 overflow-hidden">
+        <div class="table-container">
+            <table class="table table-glass">
+                <thead>
+                    <tr>
+                        <th width="10%">#</th>
+                        <th width="40%">اسم القسم</th>
+                        <th width="30%">القسم التابع</th>
+                        <th width="20%">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if departments %}
+                    {% for dept in departments %}
+                    <tr>
+                        <td class="fw-bold text-muted">{{ dept.DEPTID }}</td>
+
+                        <td class="fw-bold text-dark fs-6">
+                            {{ dept.DEPTNAME }}
+                        </td>
+
+                        <td>
+                            {% if dept.SUPDEPTID %}
+                            <span class="badge-dept">
                                 📂 {{ dept.SUPDEPTID }}
                             </span>
-                        {% else %}
-                            <span style="opacity: 0.5;">-</span>
-                        {% endif %}
-                    </td>
-                    
-                    <td>
-                        <a href="{{ url_for('departments_edit', did=dept.DEPTID) }}" class="btn btn-warning btn-sm">
-                            ✏️ تعديل
-                        </a>
-                        <form action="{{ url_for('departments_delete', did=dept.DEPTID) }}" method="POST" style="display:inline;"
-                              onsubmit="return confirm('هل أنت متأكد من حذف هذا القسم؟ 🗑️');">
-                            <button type="submit" class="btn btn-danger btn-sm">
-                                🗑️ حذف
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            {% else %}
-                <tr>
-                    <td colspan="4" style="padding: 40px; color: #64748b;">
-                        📂 لا توجد أقسام مسجلة في قاعدة البيانات
-                    </td>
-                </tr>
-            {% endif %}
-        </tbody>
-    </table>
-</div>
+                            {% else %}
+                            <span class="text-muted opacity-50">-</span>
+                            {% endif %}
+                        </td>
 
-<p class="footer-note">© 2025 نظام إدارة الموارد البشرية - 📡 وضع عدم الاتصال</p>
+                        <td>
+                            <div class="d-flex gap-2 justify-content-center">
+                                <a href="{{ url_for('departments_edit', did=dept.DEPTID) }}" class="action-btn edit"
+                                    title="تعديل">
+                                    ✏️
+                                </a>
+                                <form action="{{ url_for('departments_delete', did=dept.DEPTID) }}" method="POST"
+                                    class="d-inline" onsubmit="return confirm('⚠️ هل أنت متأكد من حذف هذا القسم؟');">
+                                    <button type="submit" class="action-btn delete" title="حذف">
+                                        🗑️
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="p-5 text-center text-muted">
+                            <div style="font-size: 3rem; opacity: 0.5;">📂</div>
+                            <p class="mt-2 fw-bold">لا توجد أقسام مسجلة حالياً</p>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="footer-note">© 2025 نظام AURA HR - وضع عدم الاتصال 📡</p>
+</div>
 {% endblock %}

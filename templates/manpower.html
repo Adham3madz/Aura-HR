@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مخطط القوى العاملة الإجمالية</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/manpower_style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Auth Bar -->
+        <div class="user-bar">
+            <div class="user-info">
+                👤 المستخدم: <strong>{{ current_user.username }}</strong>
+                <span style="margin: 0 10px; color: #cbd5e1;">|</span>
+                الصلاحية: <strong>{{ 'مدير نظام (Admin)' if current_user.role == 'admin' else 'أخصائي موارد بشرية (HR)'
+                    }}</strong>
+            </div>
+            <a href="{{ url_for('dashboard') }}" class="back-link">🔙 العودة للرئيسية</a>
+        </div>
+
+        <!-- Header -->
+        <div class="header-section">
+            <h1 class="page-title">
+                <span style="font-size: 1.2em;">👥</span>
+                مخطط القوى العاملة الإجمالية
+            </h1>
+            <span class="badge-info">⚠️ دون حساب التطبيقات</span>
+        </div>
+
+        <!-- content -->
+        <form method="POST" action="{{ url_for('manpower_planning') }}">
+            <div class="content-card">
+                <div class="table-responsive">
+                    <table class="styled-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30%">القسم</th>
+                                <th style="width: 20%">العدد الحالي</th>
+                                <th style="width: 20%">المخطط له</th>
+                                <th style="width: 30%">فرق العجز / الزيادة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dept in data %}
+                            {% set diff = dept.current - dept.planned %}
+
+                            {# Color Logic #}
+                            {% set badge_class = '' %}
+                            {% set icon = '' %}
+                            {% set label = diff %}
+
+                            {% if diff < 0 %} {% set badge_class='status-negative' %} {% set icon='❌' %} {% elif diff> 0
+                                %}
+                                {% set badge_class = 'status-positive' %}
+                                {% set label = '+' ~ diff %}
+                                {% set icon = '✅' %}
+                                {% else %}
+                                {% set badge_class = 'status-neutral' %}
+                                {% set icon = '⚖️' %}
+                                {% endif %}
+
+                                <tr>
+                                    <td class="dept-name">{{ dept.name }}</td>
+
+
+
+                                    <!-- Current Value (Breakdown) -->
+                                    <td style="text-align: center;">
+                                        <div
+                                            style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                                            <!-- Main Total -->
+                                            <span class="value-display"
+                                                style="font-weight: bold; font-size: 1.1em; color: #334155;">
+                                                {{ dept.current }}
+                                            </span>
+
+                                            <!-- Shift Breakdown -->
+                                            <div
+                                                style="font-size: 0.85em; color: #64748b; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+                                                {% if dept.breakdown.c7 > 0 %}
+                                                <span title="7 ساعات"
+                                                    style="background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px;">
+                                                    7h: {{ dept.breakdown.c7 }}
+                                                </span>
+                                                {% endif %}
+
+                                                {% if dept.breakdown.c8 > 0 %}
+                                                <span title="8 ساعات"
+                                                    style="background: #f0fdf4; color: #15803d; padding: 2px 6px; border-radius: 4px;">
+                                                    8h: {{ dept.breakdown.c8 }}
+                                                </span>
+                                                {% endif %}
+
+                                                {% if dept.breakdown.c12 > 0 %}
+                                                <span title="12 ساعة"
+                                                    style="background: #fef3c7; color: #b45309; padding: 2px 6px; border-radius: 4px;">
+                                                    12h: {{ dept.breakdown.c12 }}
+                                                </span>
+                                                {% endif %}
+
+                                                {% if dept.breakdown.c_other > 0 %}
+                                                <span title="أخرى/غير محدد"
+                                                    style="background: #f1f5f9; color: #475569; padding: 2px 6px; border-radius: 4px;">
+                                                    ?: {{ dept.breakdown.c_other }}
+                                                </span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Planned Value -->
+                                    <td style="text-align: center;">
+                                        {% if current_user.role == 'admin' %}
+                                        <input type="number" name="planned_{{ dept.name }}" value="{{ dept.planned }}"
+                                            class="num-input" min="0">
+                                        {% else %}
+                                        <span class="value-display">{{ dept.planned }}</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Difference (Calculated) -->
+                                    <td style="text-align: center;">
+                                        <span class="status-badge {{ badge_class }}">
+                                            {{ label }} &nbsp; {{ icon }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if current_user.role == 'admin' %}
+                <div class="actions-footer">
+                    <button type="submit" class="btn-save">💾 حفظ التحديثات</button>
+                </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+</body>
+
+</html>

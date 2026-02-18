@@ -1,0 +1,9 @@
+--- USERINFO COLUMNS ---
+✅ 'WorkShiftHours' column FOUND.
+
+--- SAMPLE DATA ---
+User: 973, ShiftHours: 7
+User: 972, ShiftHours: 8
+User: 971, ShiftHours: 8
+User: 970, ShiftHours: 8
+User: 963, ShiftHours: 8

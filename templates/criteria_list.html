@@ -3,244 +3,234 @@
 
 {% block content %}
 <style>
-  /* === Glassmorphism & Modern UI === */
+  /* === Premium Glassmorphic Theme === */
   :root {
-    --primary-color: #2c3e50;
-    --secondary-color: #34495e;
-    --accent-color: #3498db;
-    --glass-bg: rgba(255, 255, 255, 0.95);
-    --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.4);
+    --primary-accent: #0f172a;
+    --secondary-accent: #3b82f6;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+    --card-radius: 20px;
   }
 
   body {
-    background-color: #f0f2f5;
-    font-family: 'Cairo', sans-serif;
+    background: #f8fafc;
+    color: var(--text-main);
+  }
+
+  .dashboard-container {
+    padding: 2rem;
+    min-height: 100vh;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* Glass Panels */
+  .glass-panel {
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--card-radius);
+    padding: 1.5rem;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
   }
 
   .page-header {
-    text-align: center;
-    margin-bottom: 30px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .page-header h2 {
-    color: #fff;
-    font-weight: 800;
-    font-size: 2.5rem;
-    text-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    margin-bottom: 10px;
-  }
-
-  .page-header .subtitle {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 1.1rem;
-  }
-
-  /* Filter Card */
-  .filter-card {
     background: var(--glass-bg);
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    border-radius: 20px;
-    padding: 25px;
-    border: var(--glass-border);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-    margin-bottom: 30px;
-    transition: transform 0.3s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--card-radius);
+    padding: 1.5rem 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  .filter-card:hover {
-    transform: translateY(-2px);
-  }
-
-  .form-control,
-  .form-select {
+  /* Form Elements */
+  .form-control-glass,
+  .form-select-glass {
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(0, 0, 0, 0.1);
     border-radius: 12px;
-    border: 1px solid #e0e0e0;
-    padding: 12px 15px;
-    font-size: 1rem;
-    transition: all 0.3s;
-    background-color: #f8f9fa;
+    padding: 10px 15px;
+    transition: all 0.2s;
+    font-size: 0.95rem;
   }
 
-  .form-control:focus,
-  .form-select:focus {
-    border-color: var(--accent-color);
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
-    background-color: #fff;
+  .form-control-glass:focus,
+  .form-select-glass:focus {
+    background: white;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    border-color: var(--secondary-accent);
   }
 
-  /* Data Card */
-  .data-card {
-    background: var(--glass-bg);
-    border-radius: 20px;
-    border: var(--glass-border);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
-    overflow: hidden;
-  }
-
-  .table-responsive {
-    padding: 0;
-  }
-
-  .custom-table {
-    width: 100%;
-    margin-bottom: 0;
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-
-  .custom-table thead th {
-    background: linear-gradient(135deg, #2c3e50, #34495e);
-    color: #fff;
-    padding: 18px 15px;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.9rem;
-    border: none;
-    white-space: nowrap;
-  }
-
-  .custom-table tbody tr {
-    transition: all 0.2s ease;
-  }
-
-  .custom-table tbody tr:hover {
-    background-color: rgba(52, 152, 219, 0.05);
-    transform: scale(1.001);
-  }
-
-  .custom-table td {
-    padding: 16px 15px;
-    vertical-align: middle;
-    border-bottom: 1px solid #eee;
-    color: #555;
-    font-weight: 500;
-  }
-
-  .custom-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  /* Badges & Actions */
-  .badge-custom {
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  .bg-dept {
-    background-color: #e3f2fd;
-    color: #1565c0;
-  }
-
-  .bg-class {
-    background-color: #f3e5f5;
-    color: #7b1fa2;
-  }
-
-  .bg-weight {
-    background-color: #e8f5e9;
-    color: #2e7d32;
+  .form-label {
     font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Buttons */
+  .btn-premium {
+    background: var(--primary-accent);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .btn-premium:hover {
+    background: #1e293b;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(15, 23, 42, 0.2);
+    color: white;
   }
 
   .action-btn {
-    width: 35px;
-    height: 35px;
-    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s;
-    border: none;
-    margin: 0 3px;
-    color: white;
+    border: 1px solid transparent;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    font-size: 1rem;
+    text-decoration: none;
   }
 
-  .btn-edit {
-    background: linear-gradient(135deg, #3498db, #2980b9);
+  .action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
   }
 
-  .btn-delete {
-    background: linear-gradient(135deg, #e74c3c, #c0392b);
+  /* Table Styling */
+  .table-container {
+    border-radius: var(--card-radius);
+    overflow: hidden;
   }
 
-  .btn-add-new {
-    background: linear-gradient(135deg, #2ecc71, #27ae60);
-    color: white;
-    padding: 12px 25px;
-    border-radius: 12px;
-    border: none;
+  .table-glass {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .table-glass thead th {
+    background: rgba(248, 250, 252, 0.8);
+    padding: 16px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .table-glass tbody td {
+    padding: 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+    vertical-align: middle;
+    background: rgba(255, 255, 255, 0.4);
+    transition: background 0.2s;
+  }
+
+  .table-glass tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .table-glass tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Badges */
+  .badge-glass {
+    padding: 6px 12px;
+    border-radius: 8px;
     font-weight: 600;
+    font-size: 0.8rem;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
-    transition: all 0.3s;
+    gap: 6px;
   }
 
-  .btn-add-new:hover {
-    background: linear-gradient(135deg, #27ae60, #219150);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
-    color: white;
-    text-decoration: none;
+  .bg-dept {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .bg-class {
+    background: #f3e8ff;
+    color: #7e22ce;
+  }
+
+  .bg-weight {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  .bg-types {
+    background: #ffedd5;
+    color: #c2410c;
   }
 
   .empty-state {
     text-align: center;
-    padding: 50px 20px;
-    color: #7f8c8d;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
   }
 
-  .empty-state i {
+  .empty-icon {
     font-size: 4rem;
-    margin-bottom: 20px;
-    color: #bdc3c7;
-  }
-
-  /* Animations */
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-row {
-    animation: fadeIn 0.4s ease-out forwards;
+    margin-bottom: 1rem;
+    opacity: 0.5;
   }
 </style>
 
-<div class="container-fluid px-4">
+<div class="dashboard-container">
   <!-- Header -->
   <div class="page-header">
-    <h2>معايير التقييم</h2>
-    <p class="subtitle">إدارة شاملة لمعايير الأداء والتقييم الوظيفي</p>
+    <div>
+      <h2 class="fw-bold mb-1" style="color: var(--primary-accent);">📋 معايير التقييم</h2>
+      <p class="text-muted mb-0">إدارة شاملة لمعايير الأداء والتقييم الوظيفي</p>
+    </div>
+    <div>
+      <a href="{{ url_for('criteria_add') }}" class="btn-premium">
+        ✨ إضافة معيار جديد
+      </a>
+    </div>
   </div>
 
-  <!-- Actions & Filters -->
-  <div class="filter-card">
+  <!-- Filters -->
+  <div class="glass-panel mb-4">
     <div class="row g-3 align-items-end">
       <!-- Search -->
-      <div class="col-md-3">
-        <label class="form-label fw-bold text-muted">🔍 بحث</label>
-        <input type="text" id="searchInput" class="form-control" placeholder="بحث باسم المعيار..."
+      <div class="col-md-4">
+        <label class="form-label">🔍 بحث</label>
+        <input type="text" id="searchInput" class="form-control form-control-glass" placeholder="بحث باسم المعيار..."
           onkeyup="filterTable()">
       </div>
 
       <!-- Department Filter -->
-      <div class="col-md-3">
-        <label class="form-label fw-bold text-muted">🏢 القسم</label>
-        <select id="deptFilter" class="form-select" onchange="filterTable()">
+      <div class="col-md-4">
+        <label class="form-label">🏢 القسم</label>
+        <select id="deptFilter" class="form-select form-select-glass" onchange="filterTable()">
           <option value="">كل الأقسام</option>
           <option value="عام (كل الأقسام)">عام (كل الأقسام)</option>
           {% if departments %}
@@ -252,9 +242,9 @@
       </div>
 
       <!-- Class Filter -->
-      <div class="col-md-3">
-        <label class="form-label fw-bold text-muted">🏷️ الفئة الوظيفية</label>
-        <select id="classFilter" class="form-select" onchange="filterTable()">
+      <div class="col-md-4">
+        <label class="form-label">🏷️ الفئة الوظيفية</label>
+        <select id="classFilter" class="form-select form-select-glass" onchange="filterTable()">
           <option value="">كل الفئات</option>
           <option value="لم تضاف">لم تضاف / N/A</option>
           {% if classes %}
@@ -264,20 +254,13 @@
           {% endif %}
         </select>
       </div>
-
-      <!-- Add Button (Aligned Right) -->
-      <div class="col-md-3 text-start">
-        <a href="{{ url_for('criteria_add') }}" class="btn-add-new w-100 justify-content-center">
-          <i class="fas fa-plus-circle"></i> إضافة معيار جديد
-        </a>
-      </div>
     </div>
   </div>
 
   <!-- Data Table -->
-  <div class="data-card">
-    <div class="table-responsive">
-      <table class="table custom-table" id="criteriaTable">
+  <div class="glass-panel p-0 overflow-hidden">
+    <div class="table-container table-responsive">
+      <table class="table table-glass" id="criteriaTable">
         <thead>
           <tr>
             <th width="5%">#</th>
@@ -298,36 +281,37 @@
             <td class="fw-bold text-muted">{{ loop.index }}</td>
             <td class="fw-bold text-dark">{{ c.CriteriaName }}</td>
             <td>
-              <span class="badge badge-custom bg-weight">
-                {{ "%.0f%%"|format(c.CriteriaWeight * 100) }}
+              <span class="badge-glass bg-weight">
+                ⚖️ {{ "%.0f%%"|format(c.CriteriaWeight * 100) }}
               </span>
             </td>
             <td>
               <span class="fw-bold text-primary">{{ c.MaxScore }}</span>
             </td>
             <td>
-              <span class="badge badge-custom bg-dept">
-                <i class="fas fa-building me-1"></i> {{ c.DEPTNAME or 'عام (كل الأقسام)' }}
+              <span class="badge-glass bg-dept">
+                🏢 {{ c.DEPTNAME or 'عام (كل الأقسام)' }}
               </span>
             </td>
             <td>
-              <span class="badge badge-custom bg-class">
-                <i class="fas fa-tag me-1"></i> {{ c.employee_class or 'لم تضاف' }}
+              <span class="badge-glass bg-class">
+                🏷️ {{ c.employee_class or 'لم تضاف' }}
               </span>
             </td>
             <td>
-              <span class="badge badge-custom bg-info text-dark">
-                {{ c.Types or 'All' }}
+              <span class="badge-glass bg-types">
+                📝 {{ c.Types or 'All' }}
               </span>
             </td>
             <td>
-              <div class="btn-group" role="group">
-                <a href="{{ url_for('criteria_edit', cid=c.CriteriaID) }}" class="action-btn btn-edit" title="تعديل">
+              <div class="d-flex gap-1 justify-content-center">
+                <a href="{{ url_for('criteria_edit', cid=c.CriteriaID) }}" class="action-btn text-primary"
+                  title="تعديل">
                   ✏️
                 </a>
                 <form action="{{ url_for('criteria_delete', cid=c.CriteriaID) }}" method="POST" class="d-inline"
                   onsubmit="return confirm('⚠️ هل أنت متأكد من حذف هذا المعيار؟ هذا الإجراء لا يمكن التراجع عنه.');">
-                  <button type="submit" class="action-btn btn-delete" title="حذف">
+                  <button type="submit" class="action-btn text-danger" title="حذف">
                     🗑️
                   </button>
                 </form>
@@ -337,9 +321,9 @@
           {% endfor %}
           {% else %}
           <tr id="noDataRow">
-            <td colspan="7">
+            <td colspan="8">
               <div class="empty-state">
-                <i>📭</i>
+                <div class="empty-icon">📭</div>
                 <h4>لا توجد معايير مضافة حالياً</h4>
                 <p>ابدأ بإضافة معايير التقييم الجديدة لتظهر هنا.</p>
               </div>
@@ -351,7 +335,7 @@
 
       <!-- JavaScript Filter "No Results" Message (Hidden by default) -->
       <div id="noResultsMsg" class="empty-state" style="display: none;">
-        <i>🔍</i>
+        <div class="empty-icon">🔍</div>
         <h4>لا توجد نتائج مطابقة</h4>
         <p>جرب تغيير معايير البحث أو التصفية.</p>
       </div>

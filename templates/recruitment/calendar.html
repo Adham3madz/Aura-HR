@@ -1,0 +1,611 @@
+{% extends "layout.html" %}
+{% block title %}تقويم التوظيف 📅{% endblock %}
+
+{% block content %}
+<style>
+    /* === Premium Glassmorphic Calendar Theme === */
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.7);
+        --glass-border: rgba(255, 255, 255, 0.4);
+        --primary-accent: #0f172a;
+        --secondary-accent: #3b82f6;
+        --event-note: #10b981;
+        --event-appointment: #8b5cf6;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+        --card-radius: 20px;
+    }
+
+    .calendar-container {
+        padding: 2rem;
+        min-height: 100vh;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        background: var(--glass-bg);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--card-radius);
+        padding: 1.5rem 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--card-shadow);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .header-title h2 {
+        font-weight: 800;
+        color: var(--primary-accent);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Calendar Grid */
+    .calendar-wrapper {
+        background: var(--glass-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--card-radius);
+        padding: 2rem;
+        box-shadow: var(--card-shadow);
+    }
+
+    .calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .month-nav {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .btn-nav {
+        background: white;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 1.2rem;
+    }
+
+    .btn-nav:hover {
+        background: var(--primary-accent);
+        color: white;
+        transform: scale(1.05);
+    }
+
+    .current-month {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--primary-accent);
+        min-width: 200px;
+        text-align: center;
+    }
+
+    .calendar-grid-header {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        text-align: center;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+    }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1rem;
+    }
+
+    .calendar-day {
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 16px;
+        min-height: 120px;
+        padding: 10px;
+        position: relative;
+        transition: all 0.3s;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .calendar-day:hover {
+        background: white;
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        border-color: var(--secondary-accent);
+    }
+
+    .day-number {
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+    }
+
+    .today {
+        background: rgba(59, 130, 246, 0.05);
+        border: 2px solid var(--secondary-accent);
+    }
+
+    .today .day-number {
+        color: var(--secondary-accent);
+    }
+
+    /* Events Styling */
+    .event-item {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+        border-radius: 6px;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: white;
+        font-weight: 600;
+    }
+
+    .type-note {
+        background: var(--event-note);
+    }
+
+    .type-appointment {
+        background: var(--event-appointment);
+    }
+
+    /* Modal Styling */
+    .glass-modal {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 24px;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-backdrop.show {
+        opacity: 0.3;
+        backdrop-filter: blur(4px);
+    }
+
+    .form-control-glass {
+        background: rgba(241, 245, 249, 0.5);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        border-radius: 12px;
+        padding: 12px;
+        transition: all 0.2s;
+    }
+
+    .form-control-glass:focus {
+        background: white;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        border-color: var(--secondary-accent);
+    }
+</style>
+
+<div class="calendar-container">
+    <div class="page-header">
+        <div class="header-title">
+            <h2>📅 تقويم التوظيف</h2>
+            <p class="text-muted mb-0">تتبع المواعيد والملاحظات الهامة</p>
+        </div>
+        <div>
+            <button class="btn btn-primary fw-bold" onclick="openAddModal()">
+                ➕ إضافة حدث
+            </button>
+        </div>
+    </div>
+
+    <div class="calendar-wrapper">
+        <div class="calendar-header">
+            <div class="month-nav">
+                <button class="btn-nav" id="prevMonth">➡️</button>
+                <div class="current-month" id="monthDisplay"></div>
+                <button class="btn-nav" id="nextMonth">⬅️</button>
+            </div>
+            <div id="typesLegend">
+                <!-- Dynamic Legend -->
+            </div>
+        </div>
+
+        <div class="calendar-grid-header">
+            <div>الأحد</div>
+            <div>الاثنين</div>
+            <div>الثلاثاء</div>
+            <div>الأربعاء</div>
+            <div>الخميس</div>
+            <div>الجمعة</div>
+            <div>السبت</div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- JS will populate this -->
+        </div>
+    </div>
+</div>
+
+<!-- Add Event Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">📅 إضافة حدث جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="eventForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">عنوان الحدث</label>
+                        <input type="text" class="form-control form-control-glass" id="eventTitle" required
+                            placeholder="مثال: مقابلة مع مرشح...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">التاريخ والوقت</label>
+                        <input type="datetime-local" class="form-control form-control-glass" id="eventDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">النوع</label>
+                        <div class="d-flex gap-2">
+                            <select class="form-select form-control-glass" id="eventType"></select>
+                            <button type="button" class="btn btn-outline-primary" style="border-radius:12px;"
+                                onclick="openTypeModal()">➕</button>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-muted">التفاصيل (اختياري)</label>
+                        <textarea class="form-control form-control-glass" id="eventDesc" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold"
+                    onclick="saveEvent()">حفظ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View/Delete Event Modal -->
+<div class="modal fade" id="viewEventModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-modal">
+            <div class="modal-body text-center p-4">
+                <div style="font-size: 3rem; margin-bottom: 1rem;" id="viewIcon">📅</div>
+                <h4 class="fw-bold" id="viewTitle"></h4>
+                <p class="text-muted" id="viewDate"></p>
+                <p class="mb-4" id="viewDesc" style="white-space: pre-wrap;"></p>
+
+                <div class="d-flex justify-content-center gap-2">
+                    <button class="btn btn-danger rounded-pill px-4" onclick="deleteCurrentEvent()">حذف 🗑️</button>
+                    <button class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Types Modal -->
+<div class="modal fade" id="typeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-modal">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">⚙️ إدارة أنواع الأحداث</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control" id="newTypeName" placeholder="اسم النوع (مثال: اجتماع)">
+                    <input type="color" class="form-control form-control-color" id="newTypeColor" value="#3b82f6"
+                        title="اختر لون">
+                    <input type="text" class="form-control" id="newTypeIcon" placeholder="الرمز" value="🔖"
+                        style="max-width: 60px; text-align:center;">
+                    <button class="btn btn-primary" onclick="addEventType()">إضافة</button>
+                </div>
+                <hr>
+                <ul class="list-group list-group-flush" id="typesList">
+                    <!-- Types populated here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let nav = 0; // Months from current
+    let clickedDate = null;
+    let events = [];
+    let currentEventId = null;
+
+    const calendar = document.getElementById('calendarGrid');
+    const monthDisplay = document.getElementById('monthDisplay');
+    const eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+    const viewModal = new bootstrap.Modal(document.getElementById('viewEventModal'));
+
+    const typeModal = new bootstrap.Modal(document.getElementById('typeModal'));
+    let eventTypes = [];
+
+    async function loadEvents() {
+        await loadEventTypes(); // Load types first
+        const response = await fetch('/api/calendar/events');
+        events = await response.json();
+        renderCalendar();
+    }
+
+    async function loadEventTypes() {
+        const res = await fetch('/api/calendar/types');
+        eventTypes = await res.json();
+        populateTypeDropdown();
+        populateTypeList();
+    }
+
+    function populateTypeDropdown() {
+        const select = document.getElementById('eventType');
+        select.innerHTML = '';
+        eventTypes.forEach(type => {
+            const option = document.createElement('option');
+            option.value = type.name;
+            option.innerText = `${type.icon} ${type.name}`;
+            option.dataset.color = type.color;
+            select.appendChild(option);
+        });
+
+        // Also update the Legend
+        const legend = document.getElementById('typesLegend');
+        legend.innerHTML = '';
+        eventTypes.forEach(type => {
+            const span = document.createElement('span');
+            span.className = 'badge me-1';
+            span.style.backgroundColor = type.color;
+            span.innerText = `${type.icon} ${type.name}`;
+            legend.appendChild(span);
+        });
+    }
+
+    function populateTypeList() {
+        const list = document.getElementById('typesList');
+        list.innerHTML = '';
+        eventTypes.forEach(type => {
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center bg-transparent';
+            li.innerHTML = `
+                <span>
+                    <span class="badge" style="background-color: ${type.color}; margin-left: 8px;">${type.icon}</span>
+                    ${type.name}
+                </span>
+                <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteEventType(${type.id})">🗑️</button>
+            `;
+            list.appendChild(li);
+        });
+    }
+
+    async function addEventType() {
+        const name = document.getElementById('newTypeName').value;
+        const color = document.getElementById('newTypeColor').value;
+        const icon = document.getElementById('newTypeIcon').value;
+
+        if (!name) return alert('الرجاء إدخال الاسم');
+
+        const res = await fetch('/api/calendar/types/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, color, icon })
+        });
+
+        if ((await res.json()).success) {
+            document.getElementById('newTypeName').value = '';
+            await loadEventTypes();
+        }
+    }
+
+    async function deleteEventType(id) {
+        if (!confirm('حذف هذا النوع؟')) return;
+        const res = await fetch(`/api/calendar/types/delete/${id}`, { method: 'POST' });
+        if ((await res.json()).success) {
+            await loadEventTypes();
+        }
+    }
+
+    function openTypeModal() {
+        // eventModal.hide(); // Keep event modal open or close? Better close or stack?
+        // Let's stack/switch.
+        eventModal.hide();
+        typeModal.show();
+        // Re-open event modal when type modal closes? Maybe manual is better.
+    }
+
+
+    function renderCalendar() {
+        const dt = new Date();
+
+        if (nav !== 0) {
+            dt.setMonth(new Date().getMonth() + nav);
+        }
+
+        const day = dt.getDate();
+        const month = dt.getMonth();
+        const year = dt.getFullYear();
+
+        const firstDayOfMonth = new Date(year, month, 1);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        // Adjust for Sunday start (0) to Saturday (6)
+        // Usually JS: 0=Sun, 1=Mon... 
+        // Our Grid Header: Sun, Mon, Tue... So it matches default JS getDay()
+
+        const dateString = firstDayOfMonth.toLocaleDateString('ar-EG', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+        });
+
+        const paddingDays = firstDayOfMonth.getDay(); // 0 for Sunday
+
+        const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+            "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+        ];
+
+        monthDisplay.innerText = `${monthNames[month]} ${year}`;
+        calendar.innerHTML = '';
+
+        // Padding Days
+        for (let i = 0; i < paddingDays; i++) {
+            const paddingDiv = document.createElement('div');
+            paddingDiv.classList.add('calendar-day');
+            paddingDiv.style.opacity = '0.3';
+            paddingDiv.style.pointerEvents = 'none';
+            calendar.appendChild(paddingDiv);
+        }
+
+        // Actual Days
+        for (let i = 1; i <= daysInMonth; i++) {
+            const daySquare = document.createElement('div');
+            daySquare.classList.add('calendar-day');
+
+            // Format Date String 'YYYY-MM-DD' for comparison
+            // Need to ensure single digits have leading zero
+            const currentString = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+
+            // Check if Today
+            const today = new Date();
+            if (i === today.getDate() && nav === 0 && month === today.getMonth()) {
+                daySquare.classList.add('today');
+            }
+
+            daySquare.innerHTML = `<div class="day-number">${i}</div>`;
+            daySquare.addEventListener('click', () => openDayModal(currentString));
+
+            // Find events for this day
+            const dayEvents = events.filter(e => e.start.startsWith(currentString));
+
+            dayEvents.forEach(event => {
+                const eventDiv = document.createElement('div');
+                eventDiv.classList.add('event-item');
+
+                // Find Type Color
+                const typeObj = eventTypes.find(t => t.name === event.type);
+                if (typeObj) {
+                    eventDiv.style.backgroundColor = typeObj.color;
+                    eventDiv.innerText = `${typeObj.icon} ${event.title}`;
+                } else {
+                    // Fallback
+                    eventDiv.classList.add('type-note');
+                    eventDiv.innerText = `📝 ${event.title}`;
+                }
+
+                // Click on event stops bubble up to day click
+                eventDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openViewModal(event);
+                });
+
+                daySquare.appendChild(eventDiv);
+            });
+
+            calendar.appendChild(daySquare);
+        }
+    }
+
+    function openDayModal(dateStr) {
+        clickedDate = dateStr;
+        // Pre-fill date input
+        // Add time to make it valid datetime-local (e.g., T09:00)
+        document.getElementById('eventDate').value = `${dateStr}T09:00`;
+        document.getElementById('eventTitle').value = '';
+        document.getElementById('eventDesc').value = '';
+        eventModal.show();
+    }
+
+    function openAddModal() {
+        const today = new Date().toISOString().split('T')[0];
+        openDayModal(today);
+    }
+
+    function openViewModal(event) {
+        currentEventId = event.id;
+        document.getElementById('viewTitle').innerText = event.title;
+        document.getElementById('viewDesc').innerText = event.description || 'لا توجد تفاصيل';
+        document.getElementById('viewDate').innerText = event.start.replace('T', ' ');
+        document.getElementById('viewDate').innerText = event.start.replace('T', ' ');
+
+        const typeObj = eventTypes.find(t => t.name === event.type);
+        document.getElementById('viewIcon').innerText = typeObj ? typeObj.icon : '📅';
+        viewModal.show();
+    }
+
+    async function saveEvent() {
+        const title = document.getElementById('eventTitle').value;
+        const date = document.getElementById('eventDate').value;
+        const type = document.getElementById('eventType').value;
+        const desc = document.getElementById('eventDesc').value;
+
+        if (!title || !date) return alert('الرجاء إدخال العنوان والتاريخ');
+
+        const res = await fetch('/api/calendar/events/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title,
+                date,
+                type,
+                description: desc
+            })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            eventModal.hide();
+            loadEvents(); // Reload to show new event
+        } else {
+            alert('Error saving event: ' + (data.message || 'Unknown error'));
+        }
+    }
+
+    async function deleteCurrentEvent() {
+        if (!currentEventId) return;
+        if (!confirm('هل أنت متأكد من حذف هذا الحدث؟')) return;
+
+        const res = await fetch(`/api/calendar/events/delete/${currentEventId}`, {
+            method: 'POST'
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            viewModal.hide();
+            loadEvents();
+        } else {
+            alert('Error deleting');
+        }
+    }
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        nav++;
+        renderCalendar();
+    });
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+        nav--;
+        renderCalendar();
+    });
+
+    // Init
+    loadEvents();
+
+</script>
+{% endblock %}

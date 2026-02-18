@@ -5,20 +5,22 @@
 <style>
     /* === Glass Panel === */
     .glass-panel {
-        background: rgba(255, 255, 255, 0.85); /* Milky White Glass */
+        background: rgba(255, 255, 255, 0.85);
+        /* Milky White Glass */
         backdrop-filter: blur(15px);
         -webkit-backdrop-filter: blur(15px);
         border: 1px solid rgba(255, 255, 255, 0.5);
         border-radius: 16px;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
         padding: 25px;
-        height: 100%; /* Ensure panels match height */
+        height: 100%;
+        /* Ensure panels match height */
     }
 
     /* === Page Title === */
     .page-title {
         color: #fff;
-        text-shadow: 0 2px 5px rgba(0,0,0,0.4);
+        text-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
         font-weight: 800;
         margin-bottom: 25px;
     }
@@ -30,15 +32,17 @@
         font-size: 0.9rem;
     }
 
-    .form-control, .form-select {
+    .form-control,
+    .form-select {
         background: rgba(255, 255, 255, 0.6);
-        border: 1px solid rgba(0,0,0,0.1);
+        border: 1px solid rgba(0, 0, 0, 0.1);
         border-radius: 8px;
         color: #333;
         transition: all 0.3s;
     }
 
-    .form-control:focus, .form-select:focus {
+    .form-control:focus,
+    .form-select:focus {
         background: #fff;
         box-shadow: 0 0 0 3px rgba(11, 102, 178, 0.2);
         border-color: #0b66b2;
@@ -55,10 +59,10 @@
     .fc .fc-button-primary {
         background: linear-gradient(135deg, #004d7a, #0b66b2);
         border: none;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         font-weight: bold;
     }
-    
+
     .fc .fc-button-primary:hover {
         background: #003d6a;
         transform: translateY(-1px);
@@ -76,7 +80,8 @@
     }
 
     .fc .fc-col-header-cell-cushion {
-        color: #444; /* Day names color */
+        color: #444;
+        /* Day names color */
         padding: 10px 0;
     }
 
@@ -90,10 +95,11 @@
     .fc-event {
         border-radius: 4px;
         border: none;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         cursor: pointer;
         transition: transform 0.1s;
     }
+
     .fc-event:hover {
         transform: scale(1.02);
     }
@@ -101,13 +107,13 @@
 
 <div class="container-fluid py-4">
 
-    <h3 class="page-title">📅 تقويم التدريب والفعاليات</h3>
+    <h3 class="page-title" style="color: #000000;">📅 تقويم التدريب والفعاليات</h3>
 
     <div class="row g-4">
         <div class="col-lg-4 col-md-12">
             <div class="glass-panel">
                 <h5 class="fw-bold mb-4 text-primary border-bottom pb-2">➕ جدولة جلسة جديدة</h5>
-                
+
                 <form action="{{ url_for('training_add_event') }}" method="POST">
                     <div class="row g-3">
                         <div class="col-12">
@@ -115,26 +121,27 @@
                             <select name="course_id" class="form-select" required>
                                 <option value="">-- اختر الدورة --</option>
                                 {% for c in courses %}
-                                    <option value="{{ c.TrainingCourseID }}">{{ c.TrainingCourseText }}</option>
+                                <option value="{{ c.TrainingCourseID }}">{{ c.TrainingCourseText }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-                        
+
                         <div class="col-12">
                             <label class="form-label">تاريخ البداية</label>
                             <input type="date" name="start_date" class="form-control" required>
                         </div>
-                        
+
                         <div class="col-12">
                             <label class="form-label">تاريخ النهاية (اختياري)</label>
                             <input type="date" name="end_date" class="form-control">
                         </div>
-                        
+
                         <div class="col-12">
                             <label class="form-label">الموقع</label>
-                            <input type="text" name="location" class="form-control" placeholder="مثال: قاعة التدريب الرئيسية" required>
+                            <input type="text" name="location" class="form-control"
+                                placeholder="مثال: قاعة التدريب الرئيسية" required>
                         </div>
-                        
+
                         <div class="col-12">
                             <label class="form-label">نوع المدرب</label>
                             <select name="trainer_type" class="form-select" required onchange="toggleTrainerFields()">
@@ -142,28 +149,28 @@
                                 <option value="external">خارجي</option>
                             </select>
                         </div>
-                        
+
                         <div class="col-12" id="internalTrainerDiv">
                             <label class="form-label">المدرب الداخلي</label>
                             <select name="instructor_id" class="form-select">
                                 <option value="">-- اختر المدرب --</option>
                                 {% for i in instructors %}
-                                    <option value="{{ i.UserID }}">{{ i.Name }}</option>
+                                <option value="{{ i.UserID }}">{{ i.Name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-                        
+
                         <div class="col-12" id="externalNameDiv" style="display:none;">
                             <label class="form-label">اسم المدرب الخارجي</label>
                             <input type="text" name="ext_name" class="form-control">
                         </div>
-                        
+
                         <div class="col-12" id="externalCompanyDiv" style="display:none;">
                             <label class="form-label">الشركة</label>
                             <input type="text" name="ext_company" class="form-control">
                         </div>
                     </div>
-                    
+
                     <button type="submit" class="btn btn-primary w-100 mt-4 fw-bold shadow-sm">
                         💾 حفظ الجلسة
                     </button>
@@ -184,43 +191,43 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/ar.js"></script>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    var calendarEl = document.getElementById('calendar');
-    var calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: 'dayGridMonth',
-        locale: 'ar',
-        direction: 'rtl',
-        height: 'auto',
-        headerToolbar: {
-            left: 'prev,next today',
-            center: 'title',
-            right: 'dayGridMonth,timeGridWeek,timeGridDay'
-        },
-        buttonText: {
-            today: 'اليوم',
-            month: 'شهر',
-            week: 'أسبوع',
-            day: 'يوم',
-            list: 'قائمة'
-        },
-        events: '/api/training/events',
-        eventColor: '#0b66b2', // Match system theme
-        eventClick: function(info) {
-            info.jsEvent.preventDefault();
-            if (info.event.url) {
-                window.location.href = info.event.url;
+    document.addEventListener('DOMContentLoaded', function () {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'ar',
+            direction: 'rtl',
+            height: 'auto',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            buttonText: {
+                today: 'اليوم',
+                month: 'شهر',
+                week: 'أسبوع',
+                day: 'يوم',
+                list: 'قائمة'
+            },
+            events: '/api/training/events',
+            eventColor: '#0b66b2', // Match system theme
+            eventClick: function (info) {
+                info.jsEvent.preventDefault();
+                if (info.event.url) {
+                    window.location.href = info.event.url;
+                }
             }
-        }
+        });
+        calendar.render();
     });
-    calendar.render();
-});
 
-function toggleTrainerFields() {
-    var type = document.querySelector('[name="trainer_type"]').value;
-    document.getElementById('internalTrainerDiv').style.display = type === 'internal' ? 'block' : 'none';
-    document.getElementById('externalNameDiv').style.display = type === 'external' ? 'block' : 'none';
-    document.getElementById('externalCompanyDiv').style.display = type === 'external' ? 'block' : 'none';
-}
+    function toggleTrainerFields() {
+        var type = document.querySelector('[name="trainer_type"]').value;
+        document.getElementById('internalTrainerDiv').style.display = type === 'internal' ? 'block' : 'none';
+        document.getElementById('externalNameDiv').style.display = type === 'external' ? 'block' : 'none';
+        document.getElementById('externalCompanyDiv').style.display = type === 'external' ? 'block' : 'none';
+    }
 </script>
 
 {% endblock %}

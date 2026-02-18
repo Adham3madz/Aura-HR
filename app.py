@@ -13,6 +13,8 @@ import pandas as pd
 from PIL import Image 
 import os
 from utils.pdf_generator import generate_form_pdf
+import threading
+import time
 
 
 app = Flask(__name__)
@@ -23,6 +25,156 @@ import traceback
 UPLOAD_FOLDER = 'static/uploads/cvs'
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 os.makedirs(UPLOAD_FOLDER, exist_ok=True) # Create folder if not exists
+
+# ========== BACKGROUND TASKS ==========
+
+def get_db_connection():
+    return pyodbc.connect(CONNECTION_STRING)
+
+def sync_users_task():
+    """
+    Background Task: Sync users from Zktime to AURAHR every 30 minutes.
+    """
+    print(f"[{datetime.now()}] Starting User Sync Task...")
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # 1. Fetch Users from Zktime (Cross-Database Query)
+        # Using a try-except block in case Zktime is not accessible or schema differs
+        try:
+            cursor.execute("SELECT USERID, Badgenumber, Name, SSN, Gender, Title, DEFAULTDEPTID, HiredDay FROM [Zktime].[dbo].[USERINFO]")
+            zk_users = cursor.fetchall()
+        except Exception as e_zk:
+            print(f"Error accessing Zktime: {e_zk}")
+            return # Exit if source is unreachable
+
+        # 2. Fetch Users from AURAHR (Local)
+        cursor.execute("SELECT USERID, BADGENUMBER, IsActive FROM [AURAHR].[dbo].[USERINFO]")
+        local_users = {row.USERID: {'badge': row.BADGENUMBER, 'active': row.IsActive} for row in cursor.fetchall()}
+        
+        # Track Changes
+        added_count = 0
+        restored_count = 0
+        archived_count = 0
+        
+        zk_user_ids = set()
+        
+        cursor.execute("SET IDENTITY_INSERT [AURAHR].[dbo].[USERINFO] ON")
+        
+        for zk_u in zk_users:
+            uid = zk_u.USERID
+            zk_user_ids.add(uid)
+            
+            # --- Check Dept ID ---
+            # Treat Dept -1 or None as "Removed/Invalid" -> Skip adding/restoring
+            dept_id = zk_u.DEFAULTDEPTID
+            if dept_id is None or dept_id == -1:
+                continue
+
+            # --- Data prep ---
+            # Safely handle potential None values
+            badge = str(zk_u.Badgenumber).strip() if zk_u.Badgenumber else None
+            name = zk_u.Name
+            ssn = str(zk_u.SSN).strip() if zk_u.SSN else None
+            gender = zk_u.Gender
+            title = zk_u.Title
+            hired = zk_u.HiredDay
+            
+            # Scenario A: User Exists in AURAHR
+            if uid in local_users:
+                if not local_users[uid]['active']:
+                    # Restore logic
+                    # Check duplicate badge (skip if taken by another user)
+                    check_badge = cursor.execute("SELECT COUNT(*) FROM USERINFO WHERE BADGENUMBER = ? AND USERID != ?", (badge, uid)).fetchone()[0]
+                    if check_badge == 0:
+                        cursor.execute("""
+                            UPDATE [AURAHR].[dbo].[USERINFO] 
+                            SET IsActive = 1, BADGENUMBER = ?, NAME = ?, SSN = ?, DEFAULTDEPTID = ?
+                            WHERE USERID = ?
+                        """, (badge, name, ssn, dept_id, uid))
+                        restored_count += 1
+                # Else: Already active, assume data is up-to-date or handle updates if needed (skipping for now based on requirements)
+                
+            # Scenario B: New User
+            else:
+                # Add logic
+                 # Check duplicate badge
+                check_badge = cursor.execute("SELECT COUNT(*) FROM USERINFO WHERE BADGENUMBER = ?", (badge,)).fetchone()[0]
+                if check_badge == 0:
+                     cursor.execute("""
+                        INSERT INTO [AURAHR].[dbo].[USERINFO] 
+                        (USERID, BADGENUMBER, SSN, NAME, GENDER, TITLE, DEFAULTDEPTID, HIREDDAY, employee_class) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'لم تضاف')
+                    """, (uid, badge, ssn, name, gender, title, dept_id, hired))
+                     added_count += 1
+
+        cursor.execute("SET IDENTITY_INSERT [AURAHR].[dbo].[USERINFO] OFF")
+
+        # 3. Archive Users (Active in AURAHR but missing/invalid in Zktime)
+        # Identify users who are currently ACTIVE locally but NOT in the valid Zktime list
+        active_local_ids = {uid for uid, data in local_users.items() if data['active']}
+        removed_ids = active_local_ids - zk_user_ids
+        
+        for r_uid in removed_ids:
+            # Archive logic (same as import)
+            old_badge = local_users[r_uid]['badge']
+            new_badge = f"{old_badge}_A"[:24] # Simple truncate
+            
+            # Check collision
+            if cursor.execute("SELECT COUNT(*) FROM USERINFO WHERE BADGENUMBER = ?", (new_badge,)).fetchone()[0] > 0:
+                 new_badge = f"{old_badge}_{r_uid}_A"[:24]
+
+            cursor.execute("UPDATE [AURAHR].[dbo].[USERINFO] SET IsActive = 0, BADGENUMBER = ? WHERE USERID = ?", (new_badge, r_uid))
+            
+            # Add to EmployeeArchive
+            check_arch = cursor.execute("SELECT COUNT(*) FROM EmployeeArchive WHERE UserID = ?", (r_uid,)).fetchone()[0]
+            if check_arch == 0:
+                u_row = cursor.execute("SELECT NAME, SSN, DEFAULTDEPTID, HIREDDAY FROM USERINFO WHERE USERID = ?", (r_uid,)).fetchone()
+                if u_row:
+                    cursor.execute("""
+                        INSERT INTO [AURAHR].[dbo].[EmployeeArchive]
+                        (UserID, Name, ArchivedSSN, ArchivedDeptID, HiredDay, EndDay, AdminUserID)
+                        VALUES (?, ?, ?, ?, ?, GETDATE(), NULL)
+                    """, (r_uid, u_row.NAME, u_row.SSN, u_row.DEFAULTDEPTID, u_row.HIREDDAY))
+            else:
+                 cursor.execute("UPDATE EmployeeArchive SET EndDay = GETDATE() WHERE UserID = ?", (r_uid,))
+            
+            archived_count += 1
+
+        # 4. Create Notification if changes occurred
+        if added_count > 0 or restored_count > 0 or archived_count > 0:
+            msg_parts = []
+            if added_count: msg_parts.append(f"✅ <b>Added:</b> {added_count}")
+            if restored_count: msg_parts.append(f"♻️ <b>Restored:</b> {restored_count}")
+            if archived_count: msg_parts.append(f"⚠️ <b>Archived:</b> {archived_count}")
+            
+            full_msg = "<br>".join(msg_parts)
+            cursor.execute("INSERT INTO SystemNotifications (Title, Message, Type) VALUES (?, ?, ?)", 
+                           ('Sync Update', full_msg, 'info'))
+            
+        conn.commit()
+        print(f"[{datetime.now()}] User Sync Completed. Added: {added_count}, Restored: {restored_count}, Archived: {archived_count}")
+
+    except Exception as e:
+        print(f"Error in sync_users_task: {e}")
+        if conn: conn.rollback()
+    finally:
+        if conn: conn.close()
+        
+def run_scheduler_loop():
+    while True:
+        # Wait 30 minutes (1800 seconds)
+        time.sleep(1800)
+        try:
+            with app.app_context():
+                sync_users_task()
+        except Exception as e:
+            print(f"Error in background scheduler: {e}")
+
+# Start the background thread
+threading.Thread(target=run_scheduler_loop, daemon=True).start()
 
 @app.errorhandler(500)
 def internal_error(exception):
@@ -146,6 +298,40 @@ def resize_logo(input_path, output_path, max_size=(250, 250)):
         print(f"Error: {e}")
 
 # Usage
+
+
+# ========== MANPOWER PLANNING DATA (IN-MEMORY) ==========
+# Mapping: Display Name -> DEFAULTDEPTID
+manpower_dept_mapping = {
+    'دار الضيافة لضباط الشرطة': 1,
+    'اغذية و مشروبات': 2,
+    'سرفيس': 3,
+    'مطبخ': 4,
+    'حلواني': 5,
+    'ستيورد': 6,
+    'بارات': 7,
+    'اداري': 8,
+    'الاسكان': 9,
+    'الاستقبال': 10,
+    'الاشراف الداخلي': 11,
+    'المغسلة': 12,
+    'الموارد البشرية': 13,
+    'الشؤون المالية': 14,
+    'مخازن': 15,
+    'الكاشير': 16,
+    'التكاليف': 17,
+    'الحسابات': 18,
+    'الصيانة': 19,
+    'النشاط الرياضي': 20,
+    'الامن': 21,
+    'تكنولوجيا المعلومات': 22,
+    'متابعة': 23,
+    'جزار': 26,
+    'الجودة': 27
+}
+
+# Initialize with default 0s, keyed by the Department Name
+manpower_data = {name: {'current': 0, 'planned': 0} for name in manpower_dept_mapping.keys()}
 
 # ========== EVALUATION LOGIC ==========
 
@@ -2077,22 +2263,30 @@ def userinfo_import():
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Get existing IDs
-        cursor.execute("SELECT USERID FROM [AURAHR].[dbo].[USERINFO]")
-        existing_ids = set(row[0] for row in cursor.fetchall())
+        # Get ALL existing IDs (Active and Inactive) to prevent Duplicate Key errors on INSERT
+        cursor.execute("SELECT USERID, BADGENUMBER, IsActive FROM [AURAHR].[dbo].[USERINFO]")
+        all_existing_users = {row.USERID: {'badge': row.BADGENUMBER, 'active': row.IsActive} for row in cursor.fetchall()}
+        
+        # Track Active IDs for the "Removed" logic later
+        existing_active_ids = {uid for uid, data in all_existing_users.items() if data['active']}
+        
+        # Track all used badges to prevent conflicts
+        used_badges = {data['badge']: uid for uid, data in all_existing_users.items() if data['badge']}
         
         added_count = 0
+        restored_count = 0
         details = []
         
+        # Collect IDs from Import for the "Removed" check
+        imported_ids = set()
+
         cursor.execute("SET IDENTITY_INSERT [AURAHR].[dbo].[USERINFO] ON")
         
         for index, row in df.iterrows():
-            uid = int(row['USERID'])
-            if uid in existing_ids:
-                continue # Skip existing
-            
             try:
-                # Helper functions for sanitization
+                uid = int(row['USERID'])
+                
+                # Helper functions
                 def clean_str(val):
                     if pd.isna(val) or val is None or str(val).strip() == '':
                         return None
@@ -2106,33 +2300,134 @@ def userinfo_import():
                     except:
                         return default
 
-                # Safely get other fields or Default
-                badge = clean_str(row.get('BADGENUMBER'))
+                # Extract Row Data
+                new_badge = clean_str(row.get('BADGENUMBER'))
                 ssn = clean_str(row.get('SSN'))
                 name = row.get('NAME')
                 gender = clean_str(row.get('GENDER'))
                 title = clean_str(row.get('TITLE'))
-                dept = clean_int(row.get('DEFAULTDEPTID'), 1)
+                
+                # Check Department - Default to -1 if missing/null to trigger archive logic
+                dept = clean_int(row.get('DEFAULTDEPTID'), -1)
+                if dept == -1:
+                    # Skip this user - do NOT add to imported_ids
+                    # If they exist in DB, they will be auto-archived by the "removed_ids" logic below
+                    # (logic: removed_ids = existing_active_ids - imported_ids)
+                    continue
+
+                imported_ids.add(uid)
                 
                 hired = row.get('HIREDDAY')
                 if pd.isna(hired) or str(hired).strip() == '':
                     hired = None
-                
+
+                # --- Scenario A: User Exists ---
+                if uid in all_existing_users:
+                    user_data = all_existing_users[uid]
+                    
+                    if user_data['active']:
+                        # Already active, skip (or we could update data, but prompt implies simple import)
+                        continue 
+                    else:
+                        # Inactive -> RESTORE
+                        # Check badge conflict
+                        if new_badge in used_badges and used_badges[new_badge] != uid:
+                             details.append(f"⚠️ Cannot restore {name} (ID {uid}): Badge {new_badge} taken by ID {used_badges[new_badge]}.")
+                             continue
+                             
+                        cursor.execute("""
+                            UPDATE [AURAHR].[dbo].[USERINFO] 
+                            SET IsActive = 1, BADGENUMBER = ?, NAME = ?, SSN = ?, DEFAULTDEPTID = ? 
+                            WHERE USERID = ?
+                        """, (new_badge, name, ssn, dept, uid))
+                        
+                        # Remove from Archive (Optional, or just let IsActive handle it)
+                        # We update EndDay to NULL or keep history? 
+                        # Usually we just rely on IsActive=1 to hide from archive view.
+                        
+                        restored_count += 1
+                        details.append(f"Restored: {name}")
+                        continue
+
+                # --- Scenario B: New User ---
+                # Check badge conflict
+                if new_badge in used_badges:
+                     conflicting_uid = used_badges[new_badge]
+                     details.append(f"⚠️ Cannot add {name} (ID {uid}): Badge {new_badge} taken by ID {conflicting_uid}.")
+                     continue
+
                 cursor.execute("""
                     INSERT INTO [AURAHR].[dbo].[USERINFO] 
                     (USERID, BADGENUMBER, SSN, NAME, GENDER, TITLE, DEFAULTDEPTID, HIREDDAY, employee_class) 
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'لم تضاف')
-                """, (uid, badge, ssn, name, gender, title, dept, hired))
+                """, (uid, new_badge, ssn, name, gender, title, dept, hired))
                 
                 added_count += 1
                 details.append(f"Added: {name}")
+                
+                # Update local tracker
+                if new_badge: used_badges[new_badge] = uid
+                
             except Exception as e_row:
                 details.append(f"Error Row {index}: {e_row}")
                 
         cursor.execute("SET IDENTITY_INSERT [AURAHR].[dbo].[USERINFO] OFF")
+        
+        # --- Handle Removed Users (Auto-Archive) ---
+        # Only archive users who were ACTIVE but are NOT in the import list
+        removed_ids = existing_active_ids - imported_ids
+        archived_count = 0
+        
+        for r_uid in removed_ids:
+            try:
+                # We know they exist because they came from existing_active_ids
+                old_badge = all_existing_users[r_uid]['badge']
+                
+                # 1. Update Badge (Append _A) to free it up
+                base_badge = str(old_badge)
+                archive_badge = f"{base_badge}_A"
+                if len(archive_badge) > 24: archive_badge = archive_badge[:24]
+                
+                # Collision check for archive badge (rare but possible)
+                if archive_badge in used_badges:
+                     archive_badge = f"{base_badge}_{r_uid}_A"[:24]
+
+                # 2. Deactivate in USERINFO
+                cursor.execute("UPDATE [AURAHR].[dbo].[USERINFO] SET IsActive = 0, BADGENUMBER = ? WHERE USERID = ?", (archive_badge, r_uid))
+                
+                # 3. Add/Update EmployeeArchive
+                check_arch = cursor.execute("SELECT COUNT(*) FROM EmployeeArchive WHERE UserID = ?", (r_uid,)).fetchone()[0]
+                
+                if check_arch == 0:
+                    u_row = cursor.execute("SELECT NAME, SSN, DEFAULTDEPTID, HIREDDAY FROM USERINFO WHERE USERID = ?", (r_uid,)).fetchone()
+                    cursor.execute("""
+                        INSERT INTO [AURAHR].[dbo].[EmployeeArchive]
+                        (UserID, Name, ArchivedSSN, ArchivedDeptID, HiredDay, EndDay, AdminUserID)
+                        VALUES (?, ?, ?, ?, ?, GETDATE(), ?)
+                    """, (r_uid, u_row.NAME, u_row.SSN, u_row.DEFAULTDEPTID, u_row.HIREDDAY, session.get('user_id')))
+                else:
+                     cursor.execute("UPDATE EmployeeArchive SET EndDay = GETDATE() WHERE UserID = ?", (r_uid,))
+
+                archived_count += 1
+                details.append(f"Archived (Removed): ID {r_uid}")
+                
+            except Exception as e_arch:
+                details.append(f"Error Archiving ID {r_uid}: {e_arch}")
+
         conn.commit()
         
-        return jsonify({'status': 'success', 'added_count': added_count, 'details': details})
+        status_msg = 'success'
+        if added_count == 0 and archived_count == 0 and restored_count == 0:
+            status_msg = 'info'
+            details.append("No changes detected.")
+
+        return jsonify({
+            'status': status_msg, 
+            'added_count': added_count, 
+            'restored_count': restored_count,
+            'archived_count': archived_count,
+            'details': details
+        })
 
     except Exception as e:
         if conn: conn.rollback()
@@ -4431,6 +4726,156 @@ def training_history_add():
 # 🚀 RECRUITMENT TRACKER (ATS)
 # ========================================================
 
+@app.route('/recruitment/calendar')
+@login_required
+def recruitment_calendar():
+    """ Renders the recruitment calendar page """
+    return render_template('recruitment/calendar.html')
+
+@app.route('/api/calendar/events', methods=['GET'])
+@login_required
+def get_calendar_events():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # Fetch events for the logged-in user or all? 
+        # Requirement says "HR supervisor make notes", implying shared or personal.
+        # Let's make it personal for now, or shared if requested. 
+        # Given "Recruitment (ATS)", it's likely a shared calendar for the recruitment team.
+        # But for now I'll filter by UserID for notes, maybe? 
+        # Actually checking the prompt: "he can add note that the HR supervisor make notes and what apoointments does he have"
+        # use "he have" implies personal or role-based. I'll stick to UserID for now for safety, or visible to all recruitment staff.
+        # Let's show ALL events for now since it's a team dashboard.
+        
+        cursor.execute("SELECT EventID, Title, Description, EventDate, EventType, CreatedAt, UserID FROM RecruitmentCalendar ORDER BY EventDate")
+        events = []
+        for row in cursor.fetchall():
+            events.append({
+                'id': row.EventID,
+                'title': row.Title,
+                'description': row.Description,
+                'start': row.EventDate.strftime('%Y-%m-%d %H:%M:%S'),
+                'type': row.EventType,
+                'userId': row.UserID
+            })
+        return jsonify(events)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+@app.route('/api/calendar/events/add', methods=['POST'])
+@login_required
+def add_calendar_event():
+    data = request.json
+    title = data.get('title')
+    description = data.get('description')
+    event_date = data.get('date') # Expected 'YYYY-MM-DD HH:MM'
+    event_type = data.get('type') # 'Note' or 'Appointment'
+    user_id = session.get('user_id')
+
+    if not title or not event_date:
+        return jsonify({'success': False, 'message': 'Missing fields'}), 400
+
+    # Parsing the date string to datetime object
+    try:
+        # Expected format from <input type="datetime-local"> is 'YYYY-MM-DDTHH:MM' 
+        # or sometimes with seconds 'YYYY-MM-DDTHH:MM:SS'
+        if len(event_date) > 16:
+            dt_object = datetime.strptime(event_date, '%Y-%m-%dT%H:%M:%S')
+        else:
+            dt_object = datetime.strptime(event_date, '%Y-%m-%dT%H:%M')
+    except ValueError:
+        return jsonify({'success': False, 'message': 'Invalid date format'}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            INSERT INTO RecruitmentCalendar (UserID, Title, Description, EventDate, EventType, CreatedAt)
+            VALUES (?, ?, ?, ?, ?, GETDATE())
+        """, (user_id, title, description, dt_object, event_type))
+        conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+    finally:
+        conn.close()
+
+@app.route('/api/calendar/events/delete/<int:event_id>', methods=['POST'])
+@login_required
+def delete_calendar_event(event_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM RecruitmentCalendar WHERE EventID = ?", (event_id,))
+        conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+    finally:
+        conn.close()
+
+# --- Event Types Management ---
+
+@app.route('/api/calendar/types', methods=['GET'])
+@login_required
+def get_event_types():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT TypeID, TypeName, Color, Icon FROM RecruitmentEventTypes ORDER BY TypeName")
+        types = []
+        for row in cursor.fetchall():
+            types.append({
+                'id': row.TypeID,
+                'name': row.TypeName,
+                'color': row.Color,
+                'icon': row.Icon
+            })
+        return jsonify(types)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+    finally:
+        conn.close()
+
+@app.route('/api/calendar/types/add', methods=['POST'])
+@login_required
+def add_event_type():
+    data = request.json
+    name = data.get('name')
+    color = data.get('color')
+    icon = data.get('icon')
+    
+    if not name or not color:
+         return jsonify({'success': False, 'message': 'Missing fields'}), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("INSERT INTO RecruitmentEventTypes (TypeName, Color, Icon) VALUES (?, ?, ?)", (name, color, icon))
+        conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+    finally:
+        conn.close()
+
+@app.route('/api/calendar/types/delete/<int:type_id>', methods=['POST'])
+@login_required
+def delete_event_type(type_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM RecruitmentEventTypes WHERE TypeID = ?", (type_id,))
+        conn.commit()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+    finally:
+        conn.close()
+
+
 @app.route('/recruitment/analytics')
 def recruitment_analytics():
     """ Displays professional charts and stats for recruitment """
@@ -4558,11 +5003,84 @@ def recruitment_jobs():
     dept_set = {job.DEPTNAME for job in jobs if job.DEPTNAME}
     unique_departments = sorted(dept_set)
     
-    conn.close()
+    cursor.execute("SELECT COUNT(*) FROM Jobs WHERE Status = 'Open'")
+    open_count = cursor.fetchone()[0]
+
+    # Fetch upcoming events (Next 5)
+    # Using simple query: EventDate >= NOW
+    cursor.execute("""
+        SELECT TOP 5 EventID, Title, EventDate, EventType, Description, UserID
+        FROM RecruitmentCalendar
+        WHERE EventDate >= GETDATE()
+        ORDER BY EventDate ASC
+    """)
+    rows = cursor.fetchall()
+    upcoming_events = []
     
+    # Need to fetch event types to get icons/colors if using dynamic types
+    # Or just fetch types once and map them?
+    # Let's do a JOIN query for better performance if possible, or just fetch types separate.
+    # Given the dynamic types table 'RecruitmentEventTypes', we should join.
+    # But wait, 'EventType' column in Calendar table stores the Name currently (e.g., 'Note' or 'Interview').
+    # So we can join on TypeName.
+    
+    cursor.execute("""
+        SELECT TOP 5 
+            c.EventID, c.Title, c.EventDate, c.EventType, c.Description, 
+            t.Color, t.Icon
+        FROM RecruitmentCalendar c
+        LEFT JOIN RecruitmentEventTypes t ON c.EventType = t.TypeName
+        WHERE c.EventDate >= GETDATE()
+        ORDER BY c.EventDate ASC
+    """)
+    
+    encoded_rows = cursor.fetchall()
+    
+    for row in encoded_rows:
+        # Fallback for default types if not in DB types table (e.g. legacy Note/Appointment)
+        icon = row.Icon
+        color = row.Color
+        
+        if not icon:
+            if row.EventType == 'Note':
+                icon = '📝'
+                color = '#10b981'
+            elif row.EventType == 'Appointment':
+                icon = '🤝'
+                color = '#8b5cf6'
+            else:
+                icon = '📅'
+                color = '#64748b'
+                
+        upcoming_events.append({
+            'title': row.Title,
+            'date': row.EventDate,
+            'type': row.EventType,
+            'description': row.Description,
+            'icon': icon,
+            'color': color
+        })
+
+    conn.close()
+
+    # --- NEW: Manpower Deficit Calculation ---
+    total_deficit = 0
+    total_surplus = 0
+    # manpower_data is global, so it's accessible here
+    for dept, vals in manpower_data.items():
+        diff = vals['planned'] - vals['current']
+        if diff > 0:
+            total_deficit += diff
+        elif diff < 0:
+            total_surplus += abs(diff)
+
     return render_template('recruitment/jobs_dashboard.html', 
                            jobs=jobs,
-                           unique_departments=unique_departments)
+                           unique_departments=unique_departments,
+                           open_count=open_count,
+                           upcoming_events=upcoming_events,
+                           manpower_deficit=total_deficit,
+                           manpower_surplus=total_surplus)
 
 
 @app.route('/recruitment/job/delete/<int:job_id>', methods=['POST'])
@@ -5250,6 +5768,53 @@ def recruitment_settings():
     conn.close()
     return render_template('recruitment/recruitment_settings.html', types=types, reasons=reasons)
 
+@app.route('/recruitment/job/edit/<int:job_id>', methods=['GET', 'POST'])
+def job_edit(job_id):
+    """
+    Form to edit an existing Job Requisition.
+    """
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    if request.method == 'POST':
+        # 1. Get Data from Form
+        title = request.form['title']
+        manager = request.form['manager']
+        dept_id = request.form.get('dept_id') # Can be empty
+        desc = request.form['description']
+
+        # Handle empty department
+        if not dept_id:
+            dept_id = None
+
+        # 2. Update Database
+        cursor.execute("""
+            UPDATE Jobs
+            SET JobTitle = ?, DepartmentID = ?, HiringManager = ?, Description = ?
+            WHERE JobID = ?
+        """, (title, dept_id, manager, desc, job_id))
+
+        conn.commit()
+        conn.close()
+
+        flash('✅ تم تحديث الوظيفة بنجاح!', 'success')
+        return redirect(url_for('recruitment_jobs'))
+
+    # GET Request: Show the form with existing data
+    cursor.execute("SELECT * FROM Jobs WHERE JobID = ?", (job_id,))
+    job = cursor.fetchone()
+
+    if not job:
+        conn.close()
+        flash('❌ الوظيفة غير موجودة', 'danger')
+        return redirect(url_for('recruitment_jobs'))
+
+    cursor.execute("SELECT DEPTID, DEPTNAME FROM DEPARTMENTS ORDER BY DEPTNAME")
+    depts = cursor.fetchall()
+    conn.close()
+
+    return render_template('job_form.html', depts=depts, job=job)
+
 @app.route('/recruitment/job/add', methods=['GET', 'POST'])
 def job_create():
     """ 
@@ -5634,6 +6199,167 @@ def save_employee_full_data():
     finally:
         conn.close()
 
+
+
+
+@app.route('/manpower', methods=['GET', 'POST'])
+@login_required
+def manpower_planning():
+    # 1. Simulate Role-Based Logic (as requested)
+    simulated_role = 'admin' if session.get('role_id') == 1 else 'hr'
+    
+    current_user_sim = {
+        'username': session.get('username') or 'Guest',
+        'role': simulated_role
+    }
+
+    # 2. Handle POST (Updates to PLANNED values only)
+    if request.method == 'POST':
+        # Security Check: Only 'admin' can post
+        if current_user_sim['role'] != 'admin':
+            return "403 Forbidden: You do not have permission to edit.", 403
+        
+        # Update Data from Form (Only Planned Values)
+        for dept_name in manpower_dept_mapping.keys():
+            plan_key = f"planned_{dept_name}"
+            
+            if plan_key in request.form:
+                try:
+                    manpower_data[dept_name]['planned'] = int(request.form[plan_key])
+                except ValueError: pass
+
+        flash('✅ تم حفظ البيانات بنجاح! (تم تحديث الأعداد الحالية تلقائياً)', 'success')
+        return redirect(url_for('manpower_planning'))
+
+
+
+    # 3. Fetch REAL Current Counts from Database (Grouped by Shift)
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    
+    # Get raw counts grouped by Dept AND Shift Hours
+    cursor.execute("""
+        SELECT DEFAULTDEPTID, WorkShiftHours, COUNT(*) as cnt 
+        FROM [AURAHR].[dbo].[USERINFO] 
+        WHERE IsActive = 1 AND DEFAULTDEPTID IS NOT NULL
+        GROUP BY DEFAULTDEPTID, WorkShiftHours
+    """)
+    rows = cursor.fetchall()
+    conn.close()
+
+    # Process Data in Python
+    # Structure: { dept_id: {'total_fte': 0, 'c7': 0, 'c8': 0, 'c12': 0, 'c_other': 0} }
+    dept_stats = defaultdict(lambda: {'total_fte': 0.0, 'c7': 0, 'c8': 0, 'c12': 0, 'c_other': 0})
+
+    for r in rows:
+        d_id = r.DEFAULTDEPTID
+        shift = r.WorkShiftHours
+        count = r.cnt
+        
+        # Breakdown counters
+        if shift == 7:
+            dept_stats[d_id]['c7'] += count
+            fte_increment = count * 1.0
+        elif shift == 8:
+            dept_stats[d_id]['c8'] += count
+            fte_increment = count * 1.0
+        elif shift == 12:
+            dept_stats[d_id]['c12'] += count
+            fte_increment = count * 1.5
+        else:
+            dept_stats[d_id]['c_other'] += count
+            # Fallback logic for others (e.g. 4 hours = 0.5)
+            # If null or 0, treat as 1.0 for safety or 0? 
+            # Plan said: < 8 is proportional, else 1.0. Null is 1.0.
+            if shift and shift > 0 and shift < 8:
+                 fte_increment = count * (float(shift)/8.0)
+            else:
+                 fte_increment = count * 1.0
+        
+        dept_stats[d_id]['total_fte'] += fte_increment
+
+    # 4. Construct Render Data
+    rendered_data = []
+    for dept_name, dept_id in manpower_dept_mapping.items():
+        stats = dept_stats[dept_id]
+        real_current = stats['total_fte']
+        
+        # Format: If whole number, show as int. If decimal, show 1 decimal place.
+        if real_current % 1 == 0:
+            current_display = int(real_current)
+        else:
+            current_display = round(real_current, 1)
+
+        # Update our in-memory store so it reflects reality (keeping numeric for logic)
+        manpower_data[dept_name]['current'] = current_display
+        
+        planned_val = manpower_data[dept_name]['planned']
+        
+        rendered_data.append({
+            'name': dept_name,
+            'current': current_display,
+            'planned': planned_val,
+            'diff': float(current_display) - float(planned_val),
+            # Pass breakdown
+            'breakdown': {
+                'c7': stats['c7'],
+                'c8': stats['c8'],
+                'c12': stats['c12'],
+                'c_other': stats['c_other']
+            }
+        })
+
+    return render_template('manpower.html', data=rendered_data, current_user=current_user_sim)
+
+
+# ========== NOTIFICATIONS API ==========
+
+@app.route('/notifications/unread_count')
+def get_unread_notifications_count():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    # Check if table exists to avoid errors on fresh deploy
+    try:
+        count = cursor.execute("SELECT COUNT(*) FROM SystemNotifications WHERE IsRead = 0").fetchone()[0]
+    except:
+        count = 0
+    conn.close()
+    return jsonify({'count': count})
+
+@app.route('/notifications/list')
+def get_notifications_list():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # Fetch top 10 recent
+        rows = cursor.execute("SELECT TOP 10 ID, Title, Message, Type, CreatedAt FROM SystemNotifications ORDER BY CreatedAt DESC").fetchall()
+        
+        notes = []
+        for r in rows:
+            notes.append({
+                'id': r.ID,
+                'title': r.Title,
+                'message': r.Message,
+                'type': r.Type,
+                'date': r.CreatedAt.strftime('%Y-%m-%d %H:%M')
+            })
+    except:
+        notes = []
+    
+    conn.close()
+    return jsonify({'notifications': notes})
+
+@app.route('/notifications/mark_read', methods=['POST'])
+def mark_notifications_read():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("UPDATE SystemNotifications SET IsRead = 1 WHERE IsRead = 0")
+        conn.commit()
+    except:
+        pass
+    conn.close()
+    return jsonify({'status': 'success'})
 
 if __name__ == '__main__':
     # Default values

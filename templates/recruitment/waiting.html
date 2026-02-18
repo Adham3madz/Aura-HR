@@ -126,8 +126,8 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold text-white mb-1" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">⏳ قائمة الانتظار</h2>
-            <p class="text-white-50">تحليل وإدارة المرشحين المؤجلين.</p>
+            <h2 class="fw-bold text-dark mb-1" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">⏳ قائمة الانتظار</h2>
+            <p class="text-dark-50">تحليل وإدارة المرشحين المؤجلين.</p>
         </div>
         <a href="{{ url_for('recruitment_jobs') }}" class="btn btn-glass-back px-4 rounded-pill shadow-sm">
             ⬅️ العودة للوظائف
@@ -259,7 +259,7 @@
             <div class="glass-panel d-inline-block px-5">
                 <div class="fs-1 text-muted mb-2">⏳</div>
                 <h4 class="text-dark">القائمة فارغة</h4>
-                <p class="text-muted mb-0">لا يوجد مرشحين في قائمة الانتظار حالياً.</p>
+                <p class="text-muted mb-0" style="color: rgb(0, 0, 0);">لا يوجد مرشحين في قائمة الانتظار حالياً.</p>
             </div>
         </div>
         {% endfor %}

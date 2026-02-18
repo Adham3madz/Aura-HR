@@ -360,9 +360,14 @@
                 <span class="data-label">رقم الهاتف</span>
                 <span class="data-value">{{ user.PAGER or '-' }}</span>
             </div>
+
             <div class="data-item">
                 <span class="data-label">المدينة</span>
                 <span class="data-value">{{ user.CITY or '-' }}</span>
+            </div>
+            <div class="data-item">
+                <span class="data-label">ساعات العمل (Shift)</span>
+                <span class="data-value">{{ user.WorkShiftHours or '8' }} ساعات</span>
             </div>
         </div>
     </div>

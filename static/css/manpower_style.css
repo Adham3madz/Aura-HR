@@ -1,0 +1,255 @@
+:root {
+    --bg-color: #f8fafc;
+    /* Corporate Light Gray */
+    --card-bg: #ffffff;
+    --text-primary: #0f172a;
+    /* Slate 900 */
+    --text-secondary: #475569;
+    /* Slate 600 */
+    --border-color: #e2e8f0;
+    --primary-color: #1a4fba;
+    /* Corporate Navy */
+    --primary-hover: #1e3a8a;
+    --success-bg: #f0fdf4;
+    --success-text: #15803d;
+    --danger-bg: #fef2f2;
+    --danger-text: #b91c1c;
+    --neutral-bg: #f1f5f9;
+    --neutral-text: #64748b;
+    --font-family: "Cairo", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 30px;
+    direction: rtl;
+    text-align: right;
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* User Info Bar */
+.user-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 15px;
+}
+
+.user-info strong {
+    color: var(--primary-color);
+}
+
+.back-link {
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    transition: all 0.2s;
+    background: white;
+}
+
+.back-link:hover {
+    background: #f1f5f9;
+    color: var(--primary-color);
+}
+
+/* Header Section */
+.header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.page-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin: 0;
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.badge-info {
+    background-color: #e2e8f0;
+    color: #475569;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+}
+
+/* Main Card */
+.content-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    /* Subtle shadow */
+    padding: 0;
+    /* Removing padding to let table flush */
+    overflow: hidden;
+}
+
+/* Table Styling */
+.table-responsive {
+    overflow-x: auto;
+}
+
+.styled-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.styled-table thead {
+    background-color: #f8fafc;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.styled-table th {
+    padding: 15px 20px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.styled-table th:first-child {
+    text-align: right;
+}
+
+.styled-table td {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+    color: var(--text-secondary);
+}
+
+.styled-table tr:last-child td {
+    border-bottom: none;
+}
+
+.styled-table tr:hover {
+    background-color: #f8fafc;
+}
+
+.dept-name {
+    font-weight: 700;
+    color: var(--text-primary);
+    font-size: 1rem;
+}
+
+/* Inputs */
+.num-input {
+    width: 80px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    text-align: center;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text-primary);
+    transition: border-color 0.2s;
+}
+
+.num-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(26, 79, 186, 0.1);
+}
+
+/* Status Indicators */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    min-width: 80px;
+}
+
+.status-positive {
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    border: 1px solid #bbf7d0;
+}
+
+.status-negative {
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    border: 1px solid #fecaca;
+}
+
+.status-neutral {
+    background-color: var(--neutral-bg);
+    color: var(--neutral-text);
+    border: 1px solid #e2e8f0;
+}
+
+/* Actions Footer */
+.actions-footer {
+    padding: 20px;
+    background-color: #f8fafc;
+    border-top: 1px solid var(--border-color);
+    text-align: left;
+    /* Button to the left (LTR sense) or Standard Right? Usually Actions are at end. In RTL, Left is end. */
+    display: flex;
+    justify-content: flex-end;
+    /* Matches RTL 'Left' visually */
+}
+
+.btn-save {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-save:hover {
+    background-color: var(--primary-hover);
+}
+
+/* Responsive */
+@media screen and (max-width: 768px) {
+    body {
+        padding: 15px;
+    }
+
+    .header-section {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .status-badge {
+        width: 100%;
+    }
+}

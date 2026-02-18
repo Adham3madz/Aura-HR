@@ -156,6 +156,40 @@
         transform: rotate(15deg) scale(1.1);
     }
 
+    /* Edit Button [Next to Delete] */
+    .btn-edit-emoji {
+        position: absolute;
+        top: 15px;
+        right: 70px;
+        background: rgba(59, 130, 246, 0.08);
+        /* Blue tint */
+        border: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        opacity: 0.3;
+        z-index: 10;
+        text-decoration: none;
+        /* For <a> tag */
+    }
+
+    .job-card-premium:hover .btn-edit-emoji {
+        opacity: 1;
+        background: #dbeafe;
+    }
+
+    .btn-edit-emoji:hover {
+        background: #3b82f6 !important;
+        color: white;
+        transform: rotate(-15deg) scale(1.1);
+    }
+
     /* Badges Row */
     .card-badges {
         display: flex;
@@ -312,9 +346,15 @@
             <h2>📊 لوحة تتبع التوظيف</h2>
             <p>إدارة الوظائف الشاغرة وتحليل مسار المتقدمين.</p>
         </div>
-        <a href="{{ url_for('job_create') }}" class="btn-add-job text-decoration-none">
-            ✨ نشر وظيفة جديدة
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('recruitment_calendar') }}" class="btn-add-job text-decoration-none"
+                style="background: white; color: #0f172a; border: 1px solid #e2e8f0;">
+                📅 التقويم
+            </a>
+            <a href="{{ url_for('job_create') }}" class="btn-add-job text-decoration-none">
+                ✨ نشر وظيفة جديدة
+            </a>
+        </div>
     </div>
 
     <!-- KPI Section -->
@@ -355,6 +395,62 @@
                 <div style="height: 80px; width: 80px;">
                     <canvas id="statusChart"></canvas>
                 </div>
+            </div>
+        </div>
+
+        {% if manpower_deficit and manpower_deficit > 0 %}
+        <a href="{{ url_for('manpower_planning') }}" style="text-decoration: none; display: block;">
+            <div class="kpi-card-premium" style="border-right: 4px solid #ef4444; background: #fff5f5; height: 100%;">
+                <div class="kpi-emoji-box" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">📉</div>
+                <div class="kpi-info-box">
+                    <span class="kpi-label" style="color: #b91c1c;">عجز القوى العاملة</span>
+                    <span class="kpi-val" style="color: #dc2626;">{{ manpower_deficit }}</span>
+                    <span style="font-size: 0.75rem; color: #991b1b; font-weight: 600;">مطلوب توظيفهم</span>
+                </div>
+            </div>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Upcoming Events Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="kpi-card-premium d-block">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0 text-primary">📅 الأحداث القادمة</h5>
+                    <a href="{{ url_for('recruitment_calendar') }}" class="btn btn-sm btn-light rounded-pill">عرض
+                        الكل</a>
+                </div>
+
+                {% if upcoming_events %}
+                <div class="d-flex gap-3 overflow-auto pb-2" style="scrollbar-width: thin;">
+                    {% for event in upcoming_events %}
+                    <div class="card border-0 shadow-sm"
+                        style="min-width: 250px; background: rgba(255,255,255,0.6); border-radius: 12px;">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center me-2"
+                                    style="width: 32px; height: 32px; background-color: {{ event.color }}20; color: {{ event.color }};">
+                                    {{ event.icon }}
+                                </div>
+                                <h6 class="card-title fw-bold mb-0 text-truncate" title="{{ event.title }}">{{
+                                    event.title }}</h6>
+                            </div>
+                            <p class="card-text small text-muted mb-1">
+                                🕒 {{ event.date.strftime('%Y-%m-%d %I:%M %p') }}
+                            </p>
+                            <span class="badge bg-light text-dark border">{{ event.type }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    <p class="mb-0">لا توجد أحداث قادمة حالياً 💤</p>
+                    <a href="{{ url_for('recruitment_calendar') }}" class="small text-decoration-none">إضافة حدث
+                        جديد</a>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -413,6 +509,11 @@
                     🗑️
                 </button>
 
+                <!-- Edit Button [Next to Delete] -->
+                <a href="{{ url_for('job_edit', job_id=job.JobID) }}" class="btn-edit-emoji" title="تعديل الوظيفة">
+                    ✏️
+                </a>
+
                 <!-- Badges Row -->
                 <div class="card-badges">
                     <span id="status-badge-{{ job.JobID }}"
@@ -442,7 +543,7 @@
                         <span class="lbl">متقدمين</span>
                     </div>
                     <a href="{{ url_for('job_pipeline', job_id=job.JobID) }}" class="btn-pipeline">
-                        دخول للأنابيب 🚀
+                        دخول للوظيفة 🚀
                     </a>
                 </div>
             </div>
@@ -482,13 +583,16 @@
     document.addEventListener('DOMContentLoaded', function () {
         // --- 1. Status Chart ---
         {% set open_count = jobs | selectattr('Status', 'equalto', 'Open') | list | length %}
+        const openJobsCount = Number("{{ open_count }}");
+        const closedJobsCount = Number("{{ jobs|length }}") - openJobsCount;
+
         const ctxStatus = document.getElementById('statusChart').getContext('2d');
         new Chart(ctxStatus, {
             type: 'doughnut',
             data: {
                 labels: ['نشط', 'مغلق'],
                 datasets: [{
-                    data: [{{ open_count }}, {{ jobs| length - open_count }}],
+                    data: [openJobsCount, closedJobsCount],
                     backgroundColor: ['#10b981', '#cbd5e1'],
                     borderWidth: 0
                 }]
@@ -498,9 +602,9 @@
                 maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 cutout: '75%'
-    }
+            }
         });
-    applyFilters();
+        applyFilters();
     });
 
     function toggleJobStatus(jobId) {

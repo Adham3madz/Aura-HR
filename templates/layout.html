@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}نظام إدارة الموارد البشرية{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/aura_logo.svg') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/optima_logo.png') }}">
+    <meta name="theme-color" content="#1a4fba">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/cairo.css') }}">
@@ -345,14 +349,38 @@
                 AURA HR
             </div>
         </div>
-        <div>
-            {% if session.get('user_id') %}
-            <a href="{{ url_for('logout') }}" class="btn btn-sm fw-bold"
-                style="background: rgba(220, 53, 69, 0.8); color: white; border: none; backdrop-filter: blur(4px);">
-                🚪 خروج
-            </a>
-            {% endif %}
-        </div>
+        <div class="d-flex align-items-center gap-3">
+            <!-- Notification Bell -->
+            <div class="dropdown">
+                <button class="btn btn-link text-white position-relative text-decoration-none" type="button"
+                    id="notifDropdown" data-bs-toggle="dropdown" aria-expanded="false" onclick="fetchNotifications()">
+                    <span style="font-size: 1.2rem;">🔔</span>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                        id="notifBadge" style="display: none; font-size: 0.6rem;">
+                        0
+                    </span>
+                </button>
+                <!-- Forced Left Alignment for RTL layout -->
+                <ul class="dropdown-menu shadow border-0" aria-labelledby="notifDropdown" id="notifList"
+                    style="width: 360px; max-height: 500px; overflow-y: auto; left: 0 !important; right: auto !important; text-align: right;">
+                    <li>
+                        <h6 class="dropdown-header">الإشعارات</h6>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    <li class="align-middle text-center p-3 text-muted small">جاري التحميل...</li>
+                </ul>
+            </div>
+
+            <div>
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('logout') }}" class="btn btn-sm fw-bold"
+                    style="background: rgba(220, 53, 69, 0.8); color: white; border: none; backdrop-filter: blur(4px);">
+                    🚪 خروج
+                </a>
+                {% endif %}
+            </div>
     </header>
 
     <div class="main-wrapper">
@@ -400,6 +428,7 @@
                         <li><a href="{{ url_for('recruitment_training') }}">🎓 مركز التدريب</a></li>
                         <li><a href="{{ url_for('recruitment_analytics') }}">📈 الإحصائيات</a></li>
                         <li><a href="{{ url_for('recruitment_archive') }}">📦 الأرشيف الموحد</a></li>
+                        <li><a href="{{ url_for('recruitment_calendar') }}">📅 التقويم</a></li>
                         <li><a href="{{ url_for('recruitment_history') }}">📜 السجل والمتابعة</a></li>
                         <li><a href="{{ url_for('recruitment_settings') }}">⚙️ الإعدادات</a></li>
                     </ul>
@@ -478,6 +507,24 @@
                 </li>
                 {% endif %}
 
+                <!-- Manpower Link (Access for Admin & HR/Others) -->
+                <!-- Assuming Admin=1. HR usually checks strictly. 
+                     Since the prompt implies HR has access to view, we allow meaningful roles or all logged in. 
+                     For safety, let's allow Admin(1) and Manager(3) and HR(if exists). 
+                     Actually, just allow everyone logged in to see the link, the route handles the "ReadOnly" mode.
+                     But normally we filter sidebar. Let's allow everyone for now or check commonly used roles.
+                     User said: "HR role just can view it".
+                     I'll show it to everyone logged in, consistent with "just admin have crud op but the HR role just can view it"
+                -->
+                <li class="nav-item">
+                    <a href="{{ url_for('manpower_planning') }}" class="nav-link">
+                        <div class="nav-content">
+                            <span class="nav-icon">👥</span>
+                            <span class="nav-text">مخطط القوى العاملة</span>
+                        </div>
+                    </a>
+                </li>
+
             </ul>
         </aside>
         {% endif %}
@@ -531,3 +578,90 @@
 </body>
 
 </html>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        updateUnreadCount();
+        setInterval(updateUnreadCount, 60000); // Check every minute
+    });
+
+    function updateUnreadCount() {
+        fetch('/notifications/unread_count')
+            .then(r => r.json())
+            .then(data => {
+                const badge = document.getElementById('notifBadge');
+                if (badge) {
+                    if (data.count > 0) {
+                        badge.innerText = data.count > 99 ? '99+' : data.count;
+                        badge.style.display = 'inline-block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }
+            })
+            .catch(err => console.error("Notif check error", err));
+    }
+
+    function fetchNotifications() {
+        fetch('/notifications/list')
+            .then(r => r.json())
+            .then(data => {
+                const list = document.getElementById('notifList');
+                // Header with Mark Read button
+                list.innerHTML = `
+                    <li>
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2">
+                            <h6 class="dropdown-header p-0 m-0">الإشعارات</h6>
+                            <button class="btn btn-sm btn-link text-decoration-none p-0" style="font-size:0.8rem" onclick="markAllRead(event)">تحديد الكل كمقروء</button>
+                        </div>
+                    </li>
+                    <li><hr class="dropdown-divider m-0"></li>
+                `;
+
+                if (data.notifications.length === 0) {
+                    list.innerHTML += '<li class="text-center p-4 text-muted small">لا توجد إشعارات جديدة</li>';
+                } else {
+                    data.notifications.forEach(n => {
+                        let icon = 'ℹ️';
+                        let bgClass = 'bg-light';
+                        if (n.type === 'warning') { icon = '⚠️'; bgClass = 'bg-warning-subtle'; }
+                        if (n.type === 'success') { icon = '✅'; bgClass = 'bg-success-subtle'; }
+
+                        list.innerHTML += `
+                            <!-- Using dir="rtl" explicitly and d-flex -->
+                            <li><a class="dropdown-item p-2 border-bottom" href="#" style="white-space: normal; text-align: right; direction: rtl;">
+                                <div class="d-flex align-items-start gap-3">
+                                    <!-- Icon on Right (Start in RTL) -->
+                                    <div class="fs-4 flex-shrink-0 text-center" style="width: 24px;">${icon}</div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <strong class="text-dark" style="font-size: 0.9rem;">${n.title}</strong>
+                                            <small class="text-muted" style="font-size: 0.7rem;">${n.date}</small>
+                                        </div>
+                                        <div class="text-secondary lh-sm" style="font-size: 0.85rem; word-break: break-word;">${n.message}</div>
+                                    </div>
+                                </div>
+                            </a></li>
+                        `;
+                    });
+                }
+
+                // Auto-mark as read when opened
+                markAllRead(null);
+            })
+            .catch(err => {
+                document.getElementById('notifList').innerHTML = '<li class="text-center p-3 text-danger small">خطأ في تحميل الإشعارات</li>';
+            });
+    }
+
+    function markAllRead(e) {
+        if (e) e.stopPropagation();
+        fetch('/notifications/mark_read', { method: 'POST' })
+            .then(r => r.json())
+            .then(() => {
+                updateUnreadCount();
+                // Close dropdown logic if desired, or refresh list
+                fetchNotifications();
+            });
+    }
+</script>
